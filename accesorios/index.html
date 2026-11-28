@@ -95,6 +95,140 @@
       letter-spacing: 0.01em;
     }
 
+    /* ========== BANNER RIFA ACTIVA ========== */
+    .rifa-banner {
+      position: relative;
+      background-color: #111111;
+      border: 1px solid #4a4a4a;
+      border-radius: 4px;
+      overflow: hidden;
+      padding: 1.9rem 2rem 1.9rem 2.15rem;
+      margin-bottom: 2.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      transition: border-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  box-shadow 0.3s ease,
+                  transform 0.3s ease;
+    }
+
+    /* Línea lateral de acento dorado/metálico */
+    .rifa-banner::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background-color: #c5a059;
+      box-shadow: 0 0 12px rgba(197, 160, 89, 0.35);
+      transition: box-shadow 0.3s ease;
+    }
+
+    .rifa-banner:hover {
+      border-color: #8a8a8a;
+      box-shadow: 0 10px 32px rgba(197, 160, 89, 0.10),
+                  0 0 0 1px rgba(197, 160, 89, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .rifa-banner:hover::before {
+      box-shadow: 0 0 20px rgba(197, 160, 89, 0.65);
+    }
+
+    .rifa-banner__tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.25em;
+      color: #c5a059;
+      text-transform: uppercase;
+      padding: 0.3rem 0.7rem;
+      border: 1px solid rgba(197, 160, 89, 0.45);
+      border-radius: 2px;
+      background-color: rgba(197, 160, 89, 0.06);
+    }
+
+    .rifa-banner__title {
+      font-size: clamp(1.3rem, 2.8vw, 1.75rem);
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .rifa-banner__subtitle {
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: #b0b0b0;
+      line-height: 1.65;
+      max-width: 760px;
+    }
+
+    .rifa-banner__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.55rem;
+    }
+
+    .rifa-banner__btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      text-decoration: none;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.8rem 1.25rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .rifa-banner__btn--primary {
+      background-color: #c5a059;
+      color: #0a0a0a;
+      border: 1px solid #c5a059;
+      font-weight: 600;
+    }
+
+    .rifa-banner__btn--primary:hover {
+      background-color: #e0b968;
+      border-color: #e0b968;
+      color: #0a0a0a;
+      box-shadow: 0 0 18px rgba(197, 160, 89, 0.45);
+    }
+
+    .rifa-banner__btn--secondary {
+      background-color: transparent;
+      color: #e0e0e0;
+      border: 1px solid #4a4a4a;
+    }
+
+    .rifa-banner__btn--secondary:hover {
+      background-color: #ffffff;
+      color: #0a0a0a;
+      border-color: #ffffff;
+    }
+
+    .rifa-banner__btn .action-arrow {
+      font-size: 0.85rem;
+      line-height: 1;
+      transition: transform 0.25s ease;
+    }
+
+    .rifa-banner__btn:hover .action-arrow {
+      transform: translateX(4px);
+    }
+
     /* ========== GRID DE TARJETAS ========== */
     .catalog-grid {
       display: grid;
@@ -414,6 +548,20 @@
         font-size: 0.9rem;
       }
 
+      .rifa-banner {
+        padding: 1.5rem 1.4rem 1.6rem 1.55rem;
+        margin-bottom: 2.25rem;
+      }
+
+      .rifa-banner__subtitle {
+        font-size: 0.85rem;
+      }
+
+      .rifa-banner__btn {
+        font-size: 0.68rem;
+        padding: 0.75rem 1rem;
+      }
+
       .catalog-card .card-body {
         padding: 1.25rem 1.35rem 1.5rem;
       }
@@ -453,6 +601,29 @@
     @media (max-width: 480px) {
       .section-header h1 {
         font-size: 1.4rem;
+      }
+
+      .rifa-banner {
+        padding: 1.3rem 1.2rem 1.4rem 1.35rem;
+      }
+
+      .rifa-banner__title {
+        font-size: 1.2rem;
+      }
+
+      .rifa-banner__subtitle {
+        font-size: 0.82rem;
+      }
+
+      .rifa-banner__actions {
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .rifa-banner__btn {
+        width: 100%;
+        font-size: 0.66rem;
+        padding: 0.75rem 0.9rem;
       }
 
       .catalog-grid {
@@ -526,8 +697,47 @@
       </p>
     </header>
 
-    <!-- Cuadrícula de clases de armas (14 tarjetas) -->
+    <!-- ============================================================ -->
+    <!-- INICIO BANNER RIFA ACTIVA (EDITAR SOLO ESTE BLOQUE EN CADA RIFA) -->
+    <!-- ============================================================ -->
+    <aside class="rifa-banner" aria-label="Rifa activa: Glock 17 Gen 6 Austria">
+      <span class="rifa-banner__tag">Nuestras Rifas · Sorteo Activo</span>
+      <h2 class="rifa-banner__title">Glock 17 Gen 6 Austria</h2>
+      <p class="rifa-banner__subtitle">
+        Participa por una Glock 17 Gen 6 de fabricación austriaca. Consulta detalles técnicos, bases del sorteo e historial de ganadores.
+      </p>
+      <div class="rifa-banner__actions">
+        <a href="rifas/index.html" class="rifa-banner__btn rifa-banner__btn--primary">
+          Ver Rifa y Detalles <span class="action-arrow">→</span>
+        </a>
+        <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesa%20participar%20en%20la%20rifa%20de%20la%20Glock%2017%20Gen%206%20Austria.%20%C2%BFPodr%C3%ADan%20enviarme%20el%20listado%20de%20n%C3%BAmeros%20disponibles%3F"
+           target="_blank" rel="noopener noreferrer"
+           class="rifa-banner__btn rifa-banner__btn--secondary">
+          Preguntar Números Disponibles <span class="action-arrow">→</span>
+        </a>
+      </div>
+    </aside>
+    <!-- ============================================================ -->
+    <!-- FIN BANNER RIFA ACTIVA                                        -->
+    <!-- ============================================================ -->
+
+    <!-- Cuadrícula de clases de armas (15 tarjetas, incluyendo "Varios") -->
     <div class="catalog-grid">
+
+      <!-- PRIMER CUADRO: VARIOS -->
+      <article class="catalog-card">
+        <div class="card-image">
+          <img src="img/varios.jpg" alt="Accesorios varios disponibles o por encargo" loading="lazy">
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Varios</h2>
+          <p class="card-subtitle">Accesorios disponibles o por encargo (no fabricados por Sol Accesorios)</p>
+          <a href="varios.html" class="card-action">
+            Ver Modelos y Precios <span class="action-arrow">→</span>
+          </a>
+        </div>
+      </article>
+      <!-- FIN PRIMER CUADRO: VARIOS -->
 
       <!-- 1) Glock Gen 3, Gen 4 y Gen 5 -->
       <article class="catalog-card">
@@ -638,10 +848,9 @@
         <div class="card-body">
           <h2 class="card-title">KOR FX-9</h2>
           <p class="card-subtitle">Accesorios para KOR FX-9</p>
-          <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesan%20los%20accesorios%20para%20KOR%20FX-9." 
-             target="_blank" rel="noopener noreferrer" class="card-action">
+          <a href="kor-fx9.html" class="card-action">
             Ver Modelos y Precios <span class="action-arrow">→</span>
-          </a>
+        </a>
         </div>
       </article>
 
@@ -668,10 +877,10 @@
         <div class="card-body">
           <h2 class="card-title">Smith & Wesson 5.7</h2>
           <p class="card-subtitle">Accesorios para Smith & Wesson 5.7</p>
-          <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesan%20los%20accesorios%20para%20Smith%20%26%20Wesson%205.7." 
-             target="_blank" rel="noopener noreferrer" class="card-action">
+          <a href="sw-57.html" class="card-action">
             Ver Modelos y Precios <span class="action-arrow">→</span>
           </a>
+
         </div>
       </article>
 
