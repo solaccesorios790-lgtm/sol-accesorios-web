@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso al Sistema de Gestión Integral — Sol Accesorios</title>
+
+  <style>
+    /* ---------- Reset mínimo ---------- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      background-color: #0a0a0a;
+      color: #e5e5e5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    /* ---------- Enlace discreto de retorno ---------- */
+    .enlace-volver {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      color: #666;
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.15s ease;
+    }
+    .enlace-volver:hover { color: #aaa; }
+
+    /* ---------- Tarjeta principal ---------- */
+    .tarjeta-acceso {
+      background-color: #111111;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 36px 32px 28px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .marca {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+      text-align: center;
+    }
+
+    .marca img {
+      max-width: 110px;
+      max-height: 90px;
+      object-fit: contain;
+      display: block;
+    }
+    /* Oculta el logo si falla la carga (fallback por JS añade .logo-oculto) */
+    .marca img.logo-oculto { display: none; }
+
+    .marca h1 {
+      font-size: 19px;
+      font-weight: 600;
+      color: #f5f5f5;
+      letter-spacing: 0.2px;
+    }
+
+    .marca p {
+      font-size: 13px;
+      color: #888;
+    }
+
+    /* ---------- Formulario ---------- */
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .campo label {
+      font-size: 12.5px;
+      color: #9a9a9a;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .campo input {
+      background-color: #0a0a0a;
+      border: 1px solid #262626;
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #e5e5e5;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .campo input:focus { border-color: #4a4a4a; }
+    .campo input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* ---------- Botones ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease,
+                  color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primario {
+      background-color: #f5f5f5;
+      color: #0a0a0a;
+      border-color: #f5f5f5;
+    }
+    .btn-primario:hover:not(:disabled) { background-color: #dcdcdc; }
+
+    .btn-secundario {
+      background-color: transparent;
+      color: #cfcfcf;
+      border-color: #333;
+      margin-top: 10px;
+    }
+    .btn-secundario:hover:not(:disabled) {
+      background-color: #1a1a1a;
+      border-color: #444;
+    }
+
+    /* Botón "Entrar al SGI" — destacado, alineado a la estética oscura */
+    .btn-sgi {
+      background-color: #16a34a;
+      color: #ffffff;
+      border-color: #16a34a;
+      margin-top: 10px;
+    }
+    .btn-sgi:hover:not(:disabled) {
+      background-color: #15803d;
+      border-color: #15803d;
+    }
+
+    /* ---------- Área de estado / errores ---------- */
+    .area-estado {
+      margin-top: 16px;
+      min-height: 18px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+      word-wrap: break-word;
+    }
+    .area-estado.error   { color: #f87171; }
+    .area-estado.exito   { color: #4ade80; }
+    .area-estado.info    { color: #93c5fd; }
+    .area-estado.neutro  { color: #888; }
+
+    /* ---------- Zona de sesión activa ---------- */
+    .zona-sesion {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid #262626;
+      text-align: center;
+      font-size: 13px;
+      color: #9a9a9a;
+    }
+    .zona-sesion[hidden] { display: none; }
+
+    /* ---------- Pie ---------- */
+    .pie {
+      margin-top: 22px;
+      font-size: 11.5px;
+      color: #555;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Enlace discreto de retorno al sitio público -->
+  <a class="enlace-volver" href="../index.html">&larr; Volver al sitio</a>
+
+  <!-- Tarjeta de acceso -->
+  <main class="tarjeta-acceso" role="main">
+
+    <div class="marca">
+      <img id="logo-marca" src="../Logo.png" alt="Sol Accesorios" />
+      <h1>¿Eres parte de Sol Accesorios?</h1>
+      <p>Acceso al Sistema de Gestión Integral</p>
+    </div>
+
+    <!-- Formulario de inicio de sesión -->
+    <form id="form-login" novalidate autocomplete="on">
+      <div class="campo">
+        <label for="input-email">Correo electrónico</label>
+        <input
+          type="email"
+          id="input-email"
+          name="email"
+          placeholder="tu@correo.com"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="campo">
+        <label for="input-password">Contraseña</label>
+        <input
+          type="password"
+          id="input-password"
+          name="password"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <button type="submit" id="btn-login" class="btn btn-primario">
+        Iniciar Sesión
+      </button>
+    </form>
+
+    <!-- Zona de sesión activa -->
+    <div id="zona-sesion" class="zona-sesion" hidden>
+      <p id="texto-sesion">Sesión activa.</p>
+      <button type="button" id="btn-entrar-sgi" class="btn btn-sgi">
+        Entrar al SGI
+      </button>
+      <button type="button" id="btn-logout" class="btn btn-secundario">
+        Cerrar Sesión
+      </button>
+    </div>
+
+    <!-- Área de estado y errores -->
+    <div id="area-estado" class="area-estado neutro" role="status" aria-live="polite"></div>
+
+  </main>
+
+  <footer class="pie">Sistema interno — Uso exclusivo del equipo</footer>
+
+  <!-- SDK de Supabase v2 (CDN) y configuración local, en ese orden -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./js/config.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------
+      // Referencias DOM
+      // -----------------------------------------------------------------
+      var logoImg       = document.getElementById('logo-marca');
+      var formLogin     = document.getElementById('form-login');
+      var inputEmail    = document.getElementById('input-email');
+      var inputPassword = document.getElementById('input-password');
+      var btnLogin      = document.getElementById('btn-login');
+      var btnLogout     = document.getElementById('btn-logout');
+      var btnEntrarSGI  = document.getElementById('btn-entrar-sgi');
+      var areaEstado    = document.getElementById('area-estado');
+      var zonaSesion    = document.getElementById('zona-sesion');
+      var textoSesion   = document.getElementById('texto-sesion');
+
+      // Clave de sesión normalizada
+      var CLAVE_SESION = 'sol_sesion_activa';
+
+      // Rol permitido
+      var ROLES_PERMITIDOS = ['admin', 'operador'];
+
+      // -----------------------------------------------------------------
+      // Fallback del logo
+      // -----------------------------------------------------------------
+      if (logoImg) {
+        logoImg.addEventListener('error', function () {
+          logoImg.classList.add('logo-oculto');
+        });
+        if (logoImg.complete && logoImg.naturalWidth === 0) {
+          logoImg.classList.add('logo-oculto');
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // Helpers de UI
+      // -----------------------------------------------------------------
+      function mostrarEstado(mensaje, tipo) {
+        areaEstado.textContent = mensaje || '';
+        areaEstado.className = 'area-estado ' + (tipo || 'neutro');
+      }
+
+      function limpiarEstado() {
+        mostrarEstado('', 'neutro');
+      }
+
+      function bloquearBotones(estado) {
+        btnLogin.disabled = estado;
+        btnLogout.disabled = estado;
+        btnEntrarSGI.disabled = estado;
+        inputEmail.disabled = estado;
+        inputPassword.disabled = estado;
+      }
+
+      function mostrarZonaSesion(perfil) {
+        if (perfil && perfil.nombre) {
+          textoSesion.textContent = 'Sesión activa como ' + perfil.nombre + '.';
+        } else {
+          textoSesion.textContent = 'Sesión activa.';
+        }
+        zonaSesion.hidden = false;
+        formLogin.hidden = true;
+      }
+
+      function ocultarZonaSesion() {
+        zonaSesion.hidden = true;
+        formLogin.hidden = false;
+        textoSesion.textContent = 'Sesión activa.';
+      }
+
+      // -----------------------------------------------------------------
+      // Acceso al cliente Supabase (perezoso)
+      // -----------------------------------------------------------------
+      var cliente = null;
+      function obtenerCliente() {
+        if (!cliente) {
+          cliente = window.getSupabaseClient();
+        }
+        return cliente;
+      }
+
+      // -----------------------------------------------------------------
+      // Normalización del perfil
+      // -----------------------------------------------------------------
+      /**
+       * Normaliza el perfil devuelto por Supabase.
+       * Acepta tanto la estructura estándar como variaciones de permisos.
+       *
+       * @param {object|null} perfil    Fila de perfiles_equipo
+       * @param {object}      session   Sesión de Supabase Auth
+       * @returns {object|null}
+       */
+      function normalizarPerfil(perfil, session) {
+        if (!perfil) return null;
+
+        var permisos = perfil.permisos || {};
+
+        // Pestañas permitidas
+        var pestanas =
+          permisos.pestanas_permitidas ||
+          permisos.pestanas ||
+          permisos.tabs ||
+          perfil.pestanas_permitidas ||
+          perfil.pestanas ||
+          [];
+
+        if (!Array.isArray(pestanas)) {
+          pestanas = [];
+        }
+
+        // Ramas de ventas
+        var ramas =
+          permisos.ramas_ventas ||
+          permisos.ramas ||
+          permisos.branches ||
+          perfil.ramas_ventas ||
+          perfil.ramas ||
+          [];
+
+        if (!Array.isArray(ramas)) {
+          ramas = [];
+        }
+
+        // Permiso de contabilidad
+        var contabilidad =
+          typeof permisos.puede_ver_contabilidad === 'boolean'
+            ? permisos.puede_ver_contabilidad
+            : typeof perfil.puede_ver_contabilidad === 'boolean'
+              ? perfil.puede_ver_contabilidad
+              : false;
+
+        // Rol permitido
+        var rol = (perfil.rol || '').toLowerCase();
+
+        return {
+          id: perfil.id || session.user.id,
+          nombre: perfil.nombre_completo || perfil.nombre || '',
+          email: perfil.email || session.user.email || '',
+          rol: rol,
+          activo: true,
+          pestanas_permitidas: pestanas,
+          ramas_ventas: ramas,
+          puede_ver_contabilidad: contabilidad
+        };
+      }
+
+      // -----------------------------------------------------------------
+      // Perfil: validación
+      // -----------------------------------------------------------------
+      /**
+       * Obtiene el perfil del usuario autenticado y valida que esté activo
+       * y tenga un rol permitido.
+       *
+       * @returns {Promise<object>} Perfil normalizado
+       * @throws  {Error} si el perfil no existe, está inactivo o el rol es inválido
+       */
+      async function obtenerYValidarPerfil(session) {
+        var supabase = obtenerCliente();
+
+        var respuesta = await supabase
+          .from('perfiles_equipo')
+          .select('id, nombre_completo, rol, activo, permisos')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (respuesta.error) {
+          throw new Error('No se pudo consultar el perfil: ' + respuesta.error.message);
+        }
+
+        var perfil = respuesta.data;
+
+        if (!perfil) {
+          var errNoExiste = new Error(
+            'Acceso denegado: no existe un perfil de equipo asociado a esta cuenta.'
+          );
+          errNoExiste.codigo = 'PERFIL_INEXISTENTE';
+          throw errNoExiste;
+        }
+
+        if (perfil.activo !== true) {
+          var errInactivo = new Error(
+            'Acceso denegado: tu cuenta está desactivada. Contacta al administrador.'
+          );
+          errInactivo.codigo = 'PERFIL_INACTIVO';
+          throw errInactivo;
+        }
+
+        var rolLower = (perfil.rol || '').toLowerCase();
+        if (ROLES_PERMITIDOS.indexOf(rolLower) === -1) {
+          var errRol = new Error(
+            'Acceso denegado: rol no autorizado (' + perfil.rol + ').'
+          );
+          errRol.codigo = 'PERFIL_ROL_INVALIDO';
+          throw errRol;
+        }
+
+        var normalizado = normalizarPerfil(perfil, session);
+        if (!normalizado) {
+          var errNorm = new Error(
+            'Acceso denegado: no se pudo normalizar el perfil.'
+          );
+          errNorm.codigo = 'PERFIL_NORMALIZACION_FALLIDA';
+          throw errNorm;
+        }
+
+        return normalizado;
+      }
+
+      // -----------------------------------------------------------------
+      // Persistencia de la sesión normalizada
+      // -----------------------------------------------------------------
+      function guardarSesion(perfil) {
+        try {
+          sessionStorage.setItem(CLAVE_SESION, JSON.stringify(perfil));
+        } catch (e) {
+          throw new Error('No se pudo guardar la sesión local: ' + e.message);
+        }
+      }
+
+      function leerSesion() {
+        try {
+          var crudo = sessionStorage.getItem(CLAVE_SESION);
+          return crudo ? JSON.parse(crudo) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function limpiarSesion() {
+        try {
+          sessionStorage.removeItem(CLAVE_SESION);
+        } catch (e) {
+          // silencioso
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // Cierre de sesión
+      // -----------------------------------------------------------------
+      async function cerrarSesion(mensaje) {
+        try {
+          var supabase = obtenerCliente();
+          await supabase.auth.signOut();
+        } catch (e) {
+          // Aunque falle el signOut remoto, limpiamos localmente.
+        } finally {
+          limpiarSesion();
+          ocultarZonaSesion();
+          inputPassword.value = '';
+          if (mensaje) {
+            mostrarEstado(mensaje, 'info');
+          } else {
+            mostrarEstado('Sesión cerrada.', 'neutro');
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // Arranque: comprobar sesión existente y pintar UI
+      // -----------------------------------------------------------------
+      async function iniciar() {
+        bloquearBotones(true);
+        mostrarEstado('Verificando sesión…', 'info');
+
+        var supabase;
+        try {
+          supabase = obtenerCliente();
+        } catch (e) {
+          mostrarEstado('Configuración no disponible: ' + e.message, 'error');
+          bloquearBotones(false);
+          return;
+        }
+
+        try {
+          var sesionResp = await supabase.auth.getSession();
+
+          if (sesionResp.error) {
+            throw new Error('Error al leer la sesión: ' + sesionResp.error.message);
+          }
+
+          var session = sesionResp.data ? sesionResp.data.session : null;
+
+          if (!session) {
+            // Sin sesión: mostrar formulario
+            ocultarZonaSesion();
+            limpiarSesion();
+            limpiarEstado();
+            return;
+          }
+
+          // Hay sesión: validar perfil
+          var perfil;
+          try {
+            perfil = await obtenerYValidarPerfil(session);
+          } catch (eValidacion) {
+            await cerrarSesion(eValidacion.message);
+            return;
+          }
+
+          guardarSesion(perfil);
+          mostrarZonaSesion(perfil);
+          mostrarEstado('Bienvenido, ' + perfil.nombre + '.', 'exito');
+        } catch (e) {
+          limpiarSesion();
+          ocultarZonaSesion();
+          mostrarEstado('No se pudo iniciar la verificación: ' + e.message, 'error');
+        } finally {
+          bloquearBotones(false);
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // Envío del formulario de login
+      // -----------------------------------------------------------------
+      async function alEnviarLogin(evento) {
+        evento.preventDefault();
+        limpiarEstado();
+
+        var email = (inputEmail.value || '').trim();
+        var password = inputPassword.value || '';
+
+        // Validación local
+        if (!email || !password) {
+          mostrarEstado('Debes ingresar correo y contraseña.', 'error');
+          return;
+        }
+        if (email.indexOf('@') === -1) {
+          mostrarEstado('El correo electrónico no es válido.', 'error');
+          return;
+        }
+
+        bloquearBotones(true);
+        mostrarEstado('Iniciando sesión…', 'info');
+
+        var supabase;
+        try {
+          supabase = obtenerCliente();
+        } catch (e) {
+          mostrarEstado('Configuración no disponible: ' + e.message, 'error');
+          bloquearBotones(false);
+          return;
+        }
+
+        try {
+          // 1) Autenticación con Supabase
+          var authResp = await supabase.auth.signInWithPassword({
+            email: email,
+            password: password
+          });
+
+          if (authResp.error) {
+            var msgAuth = authResp.error.message || 'Credenciales inválidas.';
+            if (/invalid/i.test(msgAuth) || /credentials/i.test(msgAuth)) {
+              msgAuth = 'Credenciales inválidas. Verifica correo y contraseña.';
+            }
+            throw new Error(msgAuth);
+          }
+
+          var session = authResp.data ? authResp.data.session : null;
+          if (!session || !session.user) {
+            throw new Error('No se pudo establecer la sesión. Intenta nuevamente.');
+          }
+
+          // 2) Validación del perfil
+          var perfil;
+          try {
+            perfil = await obtenerYValidarPerfil(session);
+          } catch (eValidacion) {
+            // Perfil inválido: cerrar sesión y mostrar mensaje claro
+            await cerrarSesion(eValidacion.message);
+            return;
+          }
+
+          // 3) Persistencia y redirección al SGI
+          guardarSesion(perfil);
+          mostrarEstado('Acceso concedido. Redirigiendo al SGI…', 'exito');
+          window.location.href = './sgi.html';
+        } catch (e) {
+          // Cualquier error: aseguramos cierre de sesión local
+          try {
+            var supa = obtenerCliente();
+            await supa.auth.signOut();
+          } catch (eSignOut) { /* silencioso */ }
+          limpiarSesion();
+          ocultarZonaSesion();
+          mostrarEstado('No se pudo iniciar sesión: ' + e.message, 'error');
+        } finally {
+          bloquearBotones(false);
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // Eventos
+      // -----------------------------------------------------------------
+      formLogin.addEventListener('submit', alEnviarLogin);
+
+      btnLogout.addEventListener('click', function () {
+        cerrarSesion('Sesión cerrada.');
+      });
+
+      btnEntrarSGI.addEventListener('click', function () {
+        var perfil = leerSesion();
+        if (!perfil) {
+          mostrarEstado('Sesión no disponible. Vuelve a iniciar sesión.', 'error');
+          return;
+        }
+        window.location.href = './sgi.html';
+      });
+
+      // -----------------------------------------------------------------
+      // Arranque
+      // -----------------------------------------------------------------
+      iniciar();
+    })();
+  </script>
+
+</body>
+</html>

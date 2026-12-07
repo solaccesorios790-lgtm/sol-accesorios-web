@@ -1,0 +1,1658 @@
+/* ============================================================
+   SISTEMA DE GESTIÓN INTEGRAL - ESTILOS PERSONALIZADOS
+   Archivo: gestion-integral/css/sgi.css
+   ============================================================ */
+
+body {
+    background-color: #f8fafc;
+    color: #334155;
+}
+
+/* ==================== SIDEBAR COLAPSABLE ==================== */
+.sidebar {
+    width: 260px;
+    overflow: visible;
+}
+.sidebar.collapsed {
+    width: 68px;
+}
+
+/* Ocultar textos, marca y dividers en modo colapsado */
+.sidebar.collapsed .sidebar-text,
+.sidebar.collapsed .sidebar-brand,
+.sidebar.collapsed .sidebar-divider,
+.sidebar.collapsed .sidebar-user-info {
+    display: none;
+}
+
+/* El header se centra cuando está colapsado */
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 0;
+}
+
+/* ====== BOTÓN TOGGLE: SIEMPRE VISIBLE ====== */
+.sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+/* En modo colapsado: ocupa todo el ancho del header, se centra */
+.sidebar.collapsed .sidebar-toggle {
+    display: flex !important;
+    margin: 0 auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    margin-right: 0;
+}
+.sidebar.collapsed .sidebar-toggle:hover {
+    background-color: #1e293b;
+}
+
+/* Icono del toggle: transición suave */
+#sidebarToggleIcon {
+    transition: transform 0.3s ease;
+}
+
+/* Botones del sidebar en modo colapsado */
+.sidebar.collapsed .sidebar-btn {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+.sidebar.collapsed .sidebar-btn .sidebar-icon {
+    font-size: 1.35rem;
+}
+.sidebar.collapsed .sidebar-machines {
+    display: none;
+}
+
+/* Tooltip para modo colapsado */
+.sidebar.collapsed .sidebar-btn {
+    position: relative;
+}
+.sidebar.collapsed .sidebar-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%) translateX(8px);
+    background: #1e293b;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    font-weight: 500;
+}
+.sidebar.collapsed .sidebar-btn:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(4px);
+}
+
+/* Badge de tareas en modo colapsado: se posiciona encima del icono */
+.sidebar.collapsed #activeTasksBadge {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    font-size: 9px;
+    padding: 1px 5px;
+}
+
+/* Botón activo en sidebar */
+.sidebar-btn.active {
+    background-color: #0ea5e9 !important;
+    color: white !important;
+}
+.sidebar-btn.active:hover {
+    background-color: #0284c7 !important;
+}
+
+/* ==================== RANGE INPUTS ==================== */
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    cursor: pointer;
+    margin-top: -6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform 0.1s;
+}
+input[type=range]:disabled::-webkit-slider-thumb {
+    background: #cbd5e1;
+    cursor: not-allowed;
+}
+input[type=range]::-webkit-slider-thumb:hover:not(:disabled) {
+    transform: scale(1.1);
+}
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 8px;
+    cursor: pointer;
+    background: #e2e8f0;
+    border-radius: 4px;
+}
+input[type=range]:focus {
+    outline: none;
+}
+
+/* ==================== FONDOS DE ESTADO ==================== */
+.bg-paused {
+    background-image: repeating-linear-gradient(45deg, #fef2f2 0, #fef2f2 10px, #ffffff 10px, #ffffff 20px);
+}
+.bg-tracking {
+    background-image: repeating-linear-gradient(45deg, #dcfce7 0, #dcfce7 10px, #ffffff 10px, #ffffff 20px);
+}
+
+/* ==================== SCROLLBAR ==================== */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* ==================== ANIMACIONES ==================== */
+@keyframes slideUpFade {
+    0% { opacity: 0; transform: translate(-50%, 20px); }
+    10% { opacity: 1; transform: translate(-50%, 0); }
+    90% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -20px); }
+}
+.toast-animate {
+    animation: slideUpFade 3s forwards;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+.timer-active {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes fadeIn {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+}
+.password-modal {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== MÁQUINAS (legacy + nuevo) ==================== */
+.machine-card {
+    transition: all 0.2s ease;
+}
+.machine-maintenance {
+    background-color: #fef2f2;
+    border-left: 4px solid #ef4444;
+}
+.machine-repair {
+    background-color: #fef9c3;
+    border-left: 4px solid #eab308;
+}
+.machine-busy {
+    background-color: #ffedd5;
+    border-left: 4px solid #f97316;
+}
+.machine-free {
+    background-color: #f0fdf4;
+    border-left: 4px solid #22c55e;
+}
+.btn-status {
+    transition: all 0.1s ease;
+}
+.btn-status:active {
+    transform: scale(0.95);
+}
+
+/* ==================== BOTONES DE ACCIÓN ==================== */
+.delete-btn:hover {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+.edit-btn:hover {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+/* ==================== NÚMERO DE GUÍA ==================== */
+.numero-guia-input {
+    transition: all 0.2s ease;
+}
+.numero-guia-input:focus {
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+}
+
+/* ==================== ESTADOS DE DISEÑO ==================== */
+.estado-diseno {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+.estado-cam {
+    background-color: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+.estado-listo {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+.estado-no-aplica {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+.estado-listo-enviar {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.estado-select {
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.estado-select:hover {
+    transform: scale(1.02);
+}
+.estado-select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ==================== ESTADOS DE PIEZAS (Fresados / Tacos) ==================== */
+.estado-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+}
+.estado-badge.diseno { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.estado-badge.cam { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+.estado-badge.listo { background: #dcfce7; color: #166534; border-color: #86efac; }
+.estado-badge.noaplica { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+.estado-badge:hover { filter: brightness(0.95); transform: scale(1.02); }
+
+/* ==================== TELÉFONOS Y WHATSAPP ==================== */
+.phone-numbers {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.phone-number-item {
+    font-size: 11px;
+    white-space: nowrap;
+}
+.whatsapp-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.whatsapp-btn-small {
+    font-size: 10px;
+    padding: 2px 6px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+.whatsapp-btn-small:hover {
+    transform: scale(1.02);
+    filter: brightness(1.05);
+}
+.btn-whatsapp-send {
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+.btn-whatsapp-send:hover {
+    transform: scale(1.02);
+    filter: brightness(1.05);
+}
+
+/* ==================== CLIENTES ==================== */
+.cliente-card {
+    transition: all 0.2s ease;
+}
+.cliente-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+.cliente-archivado {
+    opacity: 0.7;
+    border-left: 4px solid #64748b;
+}
+.cliente-b2b {
+    border-left: 4px solid #8b5cf6;
+    background: #faf5ff;
+}
+.cliente-select-item {
+    transition: all 0.2s ease;
+}
+.cliente-select-item:hover {
+    background-color: #f1f5f9;
+    transform: translateX(4px);
+}
+
+/* Contenedor de clientes vinculados */
+.clientes-vinculados-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+}
+.cliente-vinculado-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    background: #e2e8f0;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+.cliente-vinculado-chip .remove-link {
+    cursor: pointer;
+    color: #94a3b8;
+    font-weight: bold;
+}
+.cliente-vinculado-chip .remove-link:hover {
+    color: #ef4444;
+}
+
+/* ==================== COURIER ==================== */
+.courier-select {
+    font-size: 11px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background-color: white;
+}
+.courier-add-btn {
+    background-color: #0ea5e9;
+    color: white;
+    border-radius: 9999px;
+    padding: 2px 6px;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.courier-add-btn:hover {
+    background-color: #0284c7;
+    transform: scale(1.02);
+}
+
+/* ==================== BODEGA / STOCK / HERRAMIENTAS ==================== */
+.bodega-item,
+.stock-item,
+.herramienta-item,
+.taco-item {
+    transition: all 0.2s ease;
+}
+.bodega-item:hover,
+.stock-item:hover,
+.herramienta-item:hover,
+.taco-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+
+.btn-accion {
+    transition: all 0.2s ease;
+}
+.btn-accion:hover {
+    transform: scale(1.02);
+}
+
+/* ==================== PROVEEDORES (ACORDEÓN) ==================== */
+.proveedor-card {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    overflow: hidden;
+}
+.proveedor-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.proveedor-card .proveedor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    cursor: pointer;
+    background: #ffffff;
+    transition: background 0.15s ease;
+    user-select: none;
+}
+.proveedor-card .proveedor-header:hover {
+    background: #f8fafc;
+}
+.proveedor-card .proveedor-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    min-width: 0;
+}
+.proveedor-card .proveedor-chevron {
+    transition: transform 0.25s ease;
+    color: #94a3b8;
+    flex-shrink: 0;
+}
+.proveedor-card.expanded .proveedor-chevron {
+    transform: rotate(90deg);
+    color: #0ea5e9;
+}
+.proveedor-card .proveedor-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 0.875rem;
+    flex-shrink: 0;
+}
+.proveedor-card .proveedor-nombre {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.proveedor-card .proveedor-vendedor {
+    font-size: 0.75rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.proveedor-card .proveedor-acciones {
+    display: flex;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+.proveedor-card .proveedor-acciones button {
+    background: transparent;
+    border: none;
+    padding: 0.375rem;
+    border-radius: 0.375rem;
+    color: #94a3b8;
+    transition: background 0.15s, color 0.15s;
+    font-size: 0.875rem;
+}
+.proveedor-card .proveedor-acciones button:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+.proveedor-card .proveedor-acciones button.danger:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.proveedor-card .proveedor-body {
+    display: none;
+    padding: 0 1rem 1rem 1rem;
+    border-top: 1px solid #f1f5f9;
+}
+.proveedor-card.expanded .proveedor-body {
+    display: block;
+    animation: slideDown 0.25s ease;
+}
+.proveedor-card .proveedor-info {
+    font-size: 0.8125rem;
+    color: #475569;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px dashed #e2e8f0;
+}
+.proveedor-card .proveedor-info a {
+    color: #0ea5e9;
+    text-decoration: none;
+    word-break: break-all;
+}
+.proveedor-card .proveedor-info a:hover {
+    text-decoration: underline;
+}
+.proveedor-card .proveedor-seccion {
+    margin-top: 0.75rem;
+}
+.proveedor-card .proveedor-seccion h4 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.proveedor-card .producto-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.375rem;
+    background: #f8fafc;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    border: 1px solid #f1f5f9;
+}
+.proveedor-card .producto-item .producto-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #334155;
+}
+.proveedor-card .producto-item .producto-tipo {
+    font-size: 0.625rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 9999px;
+    background: #e2e8f0;
+    color: #475569;
+    white-space: nowrap;
+}
+.proveedor-card .producto-item .producto-tipo.comprado {
+    background: #dcfce7;
+    color: #166534;
+}
+.proveedor-card .producto-item .producto-tipo.cotizado {
+    background: #fef3c7;
+    color: #92400e;
+}
+.proveedor-card .producto-item .producto-precio {
+    font-weight: 500;
+    color: #0f172a;
+    white-space: nowrap;
+    font-size: 0.75rem;
+}
+.proveedor-card .producto-item .producto-link {
+    color: #0ea5e9;
+    text-decoration: none;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+.proveedor-card .producto-item .producto-link:hover {
+    text-decoration: underline;
+}
+.proveedor-card .producto-item .producto-remove {
+    color: #94a3b8;
+    cursor: pointer;
+    font-weight: bold;
+    background: none;
+    border: none;
+    font-size: 0.875rem;
+    padding: 0 0.25rem;
+}
+.proveedor-card .producto-item .producto-remove:hover {
+    color: #ef4444;
+}
+.proveedor-card .producto-item .producto-qty {
+    width: 3.5rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    text-align: center;
+}
+.proveedor-card .proveedor-footer {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #e2e8f0;
+}
+.proveedor-card .proveedor-footer button {
+    font-size: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.375rem;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+.btn-vincular {
+    background: #e2e8f0;
+    color: #334155;
+}
+.btn-vincular:hover {
+    background: #cbd5e1;
+}
+.btn-pedido {
+    background: #25D366;
+    color: #ffffff;
+    font-weight: 600 !important;
+}
+.btn-pedido:hover {
+    background: #1da851;
+}
+.btn-pedido:disabled {
+    background: #a3e6b8;
+    cursor: not-allowed;
+}
+.producto-checkbox {
+    accent-color: #0ea5e9;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.proveedor-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px dashed #cbd5e1;
+}
+.badge-count {
+    background: #0ea5e9;
+    color: #ffffff;
+    font-size: 0.6875rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    margin-left: 0.375rem;
+}
+
+/* ==================== CONTABILIDAD ==================== */
+.contabilidad-card {
+    transition: all 0.2s ease;
+    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+}
+.contabilidad-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+.contabilidad-total {
+    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+    color: white;
+}
+.contabilidad-positivo {
+    color: #22c55e;
+}
+.contabilidad-negativo {
+    color: #ef4444;
+}
+
+.contabilidad-month-selector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.contabilidad-month-selector select {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+.contabilidad-month-selector select:focus {
+    border-color: #0ea5e9;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+}
+
+/* ==================== PROYECTOS ==================== */
+.proyecto-card {
+    transition: all 0.2s ease;
+}
+.proyecto-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+.proyecto-completado {
+    opacity: 0.7;
+    border-left: 4px solid #22c55e;
+}
+.proyecto-en-desarrollo {
+    border-left: 4px solid #8b5cf6;
+}
+.proceso-item {
+    background: white;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-left: 3px solid #8b5cf6;
+    transition: all 0.2s;
+}
+.proceso-item:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.proceso-completado {
+    border-left-color: #22c55e;
+    background: #f0fdf4;
+}
+.proceso-pendiente {
+    border-left-color: #eab308;
+    background: #fffbeb;
+}
+
+/* ==================== BADGES ==================== */
+.cliente-archivado-badge {
+    font-size: 10px;
+    background: #64748b;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 9999px;
+}
+.cliente-b2b-badge {
+    font-size: 10px;
+    background: #8b5cf6;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 9999px;
+}
+.toggle-archivados,
+.toggle-ventas-archivadas {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.toggle-archivados:hover,
+.toggle-ventas-archivadas:hover {
+    transform: scale(1.02);
+}
+
+/* ==================== ACTIVIDAD ESPECIAL ==================== */
+.actividad-especial-btn {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white;
+    transition: all 0.2s ease;
+}
+.actividad-especial-btn:hover {
+    transform: scale(1.02);
+    filter: brightness(1.05);
+}
+
+/* ==================== VENTAS ARCHIVADAS ==================== */
+.venta-archivada {
+    opacity: 0.7;
+    background-color: #f1f5f9;
+}
+.venta-archivada td {
+    color: #64748b;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: MÓDULO DE MÁQUINAS
+   ============================================================ */
+
+/* Tarjetas de máquina */
+.maquina-card {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    overflow: hidden;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    margin-bottom: 1rem;
+}
+.maquina-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.maquina-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    cursor: pointer;
+    background: #ffffff;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+.maquina-header:hover {
+    background: #f8fafc;
+}
+.maquina-body {
+    display: none;
+    padding: 0 1rem 1rem;
+    border-top: 1px solid #f1f5f9;
+}
+.maquina-card.expanded .maquina-body {
+    display: block;
+    animation: slideDown 0.25s ease;
+}
+.maquina-card.expanded .proveedor-chevron,
+.maquina-card.expanded .maquina-chevron {
+    transform: rotate(90deg);
+    color: #0891b2;
+}
+
+/* Badges de tipo de máquina */
+.maquina-tipo-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+}
+.maquina-tipo-badge.cnc { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+.maquina-tipo-badge.fdm { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.maquina-tipo-badge.resina { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.maquina-tipo-badge.laser { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.maquina-tipo-badge.otro { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+/* Estados de máquina */
+.maquina-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.maquina-estado.libre { background: #dcfce7; color: #166534; border-color: #86efac; }
+.maquina-estado.trabajando { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.maquina-estado.mantenimiento { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.maquina-estado.reparacion { background: #fef9c3; color: #854d0e; border-color: #fde68a; }
+
+/* Configuración de ejes */
+.eje-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #f8fafc;
+    border-radius: 0.375rem;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    border: 1px solid #f1f5f9;
+}
+.eje-nombre {
+    font-weight: 700;
+    color: #0891b2;
+    min-width: 1.5rem;
+    text-align: center;
+}
+.eje-paso {
+    font-family: monospace;
+    background: #e2e8f0;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 0.75rem;
+}
+.eje-detalle {
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-left: auto;
+}
+
+/* Perfiles de material */
+.perfil-material {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #f0fdf4;
+    border-radius: 0.375rem;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    border: 1px solid #bbf7d0;
+}
+.perfil-material .material-nombre {
+    font-weight: 600;
+    color: #166534;
+}
+.perfil-material .material-temp {
+    font-family: monospace;
+    font-size: 0.75rem;
+    background: #dcfce7;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    color: #14532d;
+}
+.perfil-material .material-nota {
+    color: #64748b;
+    font-size: 0.6875rem;
+    margin-left: auto;
+}
+
+/* Bitácora de mejoras */
+.bitacora-entry {
+    padding: 0.5rem 0.75rem;
+    background: #f8fafc;
+    border-radius: 0.375rem;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    border-left: 3px solid #0891b2;
+}
+.bitacora-fecha {
+    font-size: 0.6875rem;
+    color: #94a3b8;
+    margin-bottom: 0.125rem;
+    font-weight: 500;
+}
+.bitacora-texto {
+    color: #334155;
+    line-height: 1.4;
+}
+
+/* Secciones dentro de máquina */
+.maquina-seccion {
+    margin-top: 0.875rem;
+}
+.maquina-seccion h4 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: VENTAS MULTIDIVISIÓN
+   ============================================================ */
+
+/* Selector de divisiones */
+.division-selector {
+    display: flex;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+    padding: 0.25rem 0;
+}
+.division-btn {
+    padding: 0.375rem 0.875rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+.division-btn:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+.division-btn.active {
+    background: #0ea5e9;
+    color: #ffffff;
+    border-color: #0ea5e9;
+    box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
+}
+.division-btn.active[data-division="Sol System (Digital)"] {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+}
+.division-btn.active[data-division="Ingeniería Mecánica"] {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+}
+.division-btn.active[data-division="Sol Forestal"] {
+    background: #22c55e;
+    border-color: #22c55e;
+    box-shadow: 0 2px 6px rgba(34, 197, 94, 0.3);
+}
+.division-btn.active[data-division="Sol Creaciones"] {
+    background: #ec4899;
+    border-color: #ec4899;
+    box-shadow: 0 2px 6px rgba(236, 72, 153, 0.3);
+}
+
+/* Badges de estado de ventas por división */
+.estado-venta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.estado-venta-badge.listo-entrega { background: #dcfce7; color: #166534; border-color: #86efac; }
+.estado-venta-badge.en-fabricacion { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.estado-venta-badge.en-diseno { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+.estado-venta-badge.enviado { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+.estado-venta-badge.pendiente { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.estado-venta-badge.cancelado { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+/* Campos editables en ventas */
+.campo-editable {
+    border: 1px dashed transparent;
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.25rem;
+    transition: all 0.15s ease;
+    cursor: text;
+}
+.campo-editable:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+}
+.campo-editable:focus {
+    border-color: #0ea5e9;
+    background: #ffffff;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: BODEGA Y CARRITO DE COMPRAS
+   ============================================================ */
+
+/* Piezas fabricadas */
+.pieza-fabricada-card {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    padding: 0.875rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: all 0.15s ease;
+}
+.pieza-fabricada-card:hover {
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    transform: translateY(-1px);
+}
+.pieza-fabricada-material {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+/* Carrito de compras agrupado por proveedor */
+.carrito-proveedor {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: box-shadow 0.15s ease;
+}
+.carrito-proveedor:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.carrito-proveedor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #1e293b;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.carrito-proveedor-body {
+    padding: 0.75rem 1rem;
+}
+.carrito-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.8125rem;
+}
+.carrito-item:last-child {
+    border-bottom: none;
+}
+.carrito-item-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #334155;
+}
+.carrito-item-qty {
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    background: #f1f5f9;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+.carrito-item-precio {
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+.carrito-acciones {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px dashed #e2e8f0;
+    background: #fafbfc;
+    flex-wrap: wrap;
+}
+.carrito-btn {
+    font-size: 0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.375rem;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+.carrito-btn-whatsapp {
+    background: #25D366;
+    color: #ffffff;
+    font-weight: 600;
+}
+.carrito-btn-whatsapp:hover {
+    background: #1da851;
+    transform: translateY(-1px);
+}
+.carrito-btn-pdf {
+    background: #e2e8f0;
+    color: #334155;
+}
+.carrito-btn-pdf:hover {
+    background: #cbd5e1;
+    transform: translateY(-1px);
+}
+.carrito-vacio {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px dashed #cbd5e1;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: USUARIOS Y PERMISOS
+   ============================================================ */
+
+.usuario-card {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    padding: 1rem;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.usuario-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transform: translateY(-1px);
+}
+.usuario-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #059669, #0ea5e9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.875rem;
+    flex-shrink: 0;
+}
+.usuario-rol-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+}
+.usuario-rol-badge.admin { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.usuario-rol-badge.vendedor { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+.usuario-rol-badge.contador { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.usuario-rol-badge.operador { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+/* Matriz de permisos */
+.permisos-matriz {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.25rem;
+    padding: 0.5rem;
+    background: #f8fafc;
+    border-radius: 0.5rem;
+    border: 1px solid #f1f5f9;
+}
+.permiso-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.8125rem;
+    transition: background 0.15s ease;
+    cursor: pointer;
+    color: #334155;
+    user-select: none;
+}
+.permiso-checkbox:hover {
+    background: #e2e8f0;
+}
+.permiso-checkbox input[type="checkbox"] {
+    accent-color: #0ea5e9;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.permiso-checkbox input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Selección de ramas de ventas */
+.ramas-ventas-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    background: #f8fafc;
+    border-radius: 0.5rem;
+    border: 1px solid #f1f5f9;
+}
+.rama-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    color: #334155;
+    transition: background 0.15s ease;
+    user-select: none;
+}
+.rama-checkbox:hover {
+    background: #e2e8f0;
+}
+.rama-checkbox input[type="checkbox"] {
+    accent-color: #0ea5e9;
+    width: 0.875rem;
+    height: 0.875rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Delegación de Contabilidad */
+.delegacion-contabilidad {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    color: #6b21a8;
+    margin-top: 0.5rem;
+}
+.delegacion-contabilidad input[type="checkbox"] {
+    accent-color: #7c3aed;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: RIFAS
+   ============================================================ */
+
+.rifas-embed-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.rifas-embed-container iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+.rifas-acceso-card {
+    background: linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%);
+    border: 1px solid #e9d5ff;
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: all 0.15s ease;
+}
+.rifas-acceso-card:hover {
+    box-shadow: 0 4px 12px rgba(217, 70, 239, 0.15);
+    transform: translateY(-1px);
+}
+.rifas-acceso-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #d946ef, #a21caf);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: INDICADOR DE USUARIO EN SIDEBAR
+   ============================================================ */
+
+.sidebar-user-info {
+    background: rgba(15, 23, 42, 0.6);
+    border-top: 1px solid #334155;
+    padding: 0.75rem;
+    transition: opacity 0.2s ease;
+}
+.sidebar-user-info a {
+    transition: color 0.15s ease;
+}
+
+/* ============================================================
+   NUEVOS ESTILOS: TOASTS
+   ============================================================ */
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.5rem;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+    animation: toastIn 0.3s ease;
+    pointer-events: auto;
+    margin-bottom: 0.5rem;
+    max-width: 420px;
+}
+.toast.success { background: #22c55e; }
+.toast.error { background: #ef4444; }
+.toast.warning { background: #f59e0b; }
+.toast.info { background: #0ea5e9; }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   RESILIENCIA OFFLINE: MEJORAS DE CONTRASTE Y LEGIBILIDAD
+   ============================================================ */
+
+/* Asegurar que inputs y selects tengan estilos base sin Tailwind */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: #1e293b;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background-color: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Labels legibles */
+label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #334155;
+    display: inline-block;
+    margin-bottom: 0.25rem;
+}
+
+/* Botones base offline */
+button:not(.sidebar-btn):not(.tab-btn):not(.division-btn):not(.toggle-archivados):not(.toggle-ventas-archivadas) {
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Asegurar que tablas tengan estilos base */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+th {
+    font-weight: 600;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #e2e8f0;
+}
+td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    vertical-align: middle;
+}
+tbody tr:last-child td {
+    border-bottom: none;
+}
+tbody tr:hover td {
+    background-color: #f8fafc;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        z-index: 50;
+        transform: translateX(-100%);
+        box-shadow: 4px 0 10px rgba(0,0,0,0.2);
+        width: 260px;
+    }
+    .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+    /* En móvil, ignorar el modo colapsado (siempre expandido cuando se abre) */
+    .sidebar.collapsed {
+        width: 260px;
+    }
+    .sidebar.collapsed .sidebar-text,
+    .sidebar.collapsed .sidebar-brand,
+    .sidebar.collapsed .sidebar-divider,
+    .sidebar.collapsed .sidebar-user-info {
+        display: block;
+    }
+    .sidebar.collapsed .sidebar-header {
+        justify-content: space-between;
+        padding: 0;
+    }
+    .sidebar.collapsed .sidebar-toggle {
+        width: auto;
+        height: auto;
+        margin-right: 0.5rem;
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+    }
+    .sidebar.collapsed .sidebar-btn {
+        justify-content: flex-start;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    .sidebar.collapsed .sidebar-machines {
+        display: flex;
+    }
+    .sidebar.collapsed .sidebar-btn::after {
+        display: none;
+    }
+    .sidebar.collapsed #sidebarToggleIcon {
+        transform: rotate(0deg);
+    }
+    .sidebar.collapsed .sidebar-tooltip {
+        display: none;
+    }
+
+    /* Ajustes responsivos para nuevos módulos */
+    .division-selector {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 0.25rem;
+    }
+    .division-btn {
+        flex-shrink: 0;
+    }
+    .permisos-matriz {
+        grid-template-columns: 1fr;
+    }
+    .carrito-proveedor-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .maquina-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    .rifas-embed-container {
+        min-height: 400px;
+    }
+    .toast {
+        max-width: 90vw;
+        font-size: 0.8125rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .usuario-card {
+        padding: 0.75rem;
+    }
+    .permisos-matriz {
+        padding: 0.375rem;
+    }
+    .carrito-acciones {
+        flex-direction: column;
+    }
+    .carrito-btn {
+        justify-content: center;
+        width: 100%;
+    }
+}

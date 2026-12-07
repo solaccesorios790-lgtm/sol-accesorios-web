@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Sistema de Gestión Integral - SGI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/sgi.css">
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['Inter', 'sans-serif'] },
+                        colors: {
+                            primary: '#0ea5e9', secondary: '#64748b', accent: '#f59e0b',
+                            danger: '#ef4444', success: '#22c55e', warning: '#eab308',
+                            whatsapp: '#25D366', surface: '#ffffff', background: '#f8fafc',
+                            contabilidad: '#7c3aed', proyecto: '#8b5cf6', herramienta: '#ec4899',
+                            taco: '#f97316', archivado: '#64748b', b2b: '#8b5cf6',
+                            maquinas: '#0891b2', rifas: '#d946ef', usuarios: '#059669',
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; height: 100%; background-color: #f8fafc; color: #1e293b; }
+        body { display: flex; min-height: 100vh; height: 100vh; overflow: hidden; }
+        .flex { display: flex; } .flex-1 { flex: 1 1 0%; } .flex-col { flex-direction: column; }
+        .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; } .shrink-0 { flex-shrink: 0; }
+        .min-w-0 { min-width: 0; } .overflow-hidden { overflow: hidden; }
+        .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; }
+        .relative { position: relative; } .absolute { position: absolute; } .fixed { position: fixed; }
+        .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+        .hidden { display: none !important; } .block { display: block; } .inline-flex { display: inline-flex; }
+        .grid { display: grid; }
+        .gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; } .gap-4 { gap: 1rem; } .gap-6 { gap: 1.5rem; }
+        .p-1 { padding: 0.25rem; } .p-2 { padding: 0.5rem; } .p-3 { padding: 0.75rem; } .p-4 { padding: 1rem; }
+        .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .mb-2 { margin-bottom: 0.5rem; } .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; } .mb-6 { margin-bottom: 1.5rem; }
+        .mt-4 { margin-top: 1rem; } .mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
+        .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; } .mr-2 { margin-right: 0.5rem; }
+        .w-4 { width: 1rem; } .w-5 { width: 1.25rem; } .w-6 { width: 1.5rem; }
+        .w-7 { width: 1.75rem; } .w-10 { width: 2.5rem; } .w-full { width: 100%; }
+        .h-4 { height: 1rem; } .h-5 { height: 1.25rem; } .h-6 { height: 1.5rem; }
+        .h-7 { height: 1.75rem; } .h-10 { height: 2.5rem; } .h-16 { height: 4rem; } .h-full { height: 100%; }
+        .max-h-48 { max-height: 12rem; } .max-h-\[70vh\] { max-height: 70vh; } .max-h-\[90vh\] { max-height: 90vh; }
+        .max-w-md { max-width: 28rem; } .min-h-screen { min-height: 100vh; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; } .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; } .text-\[10px\] { font-size: 10px; }
+        .font-bold { font-weight: 700; } .font-semibold { font-weight: 600; } .font-medium { font-weight: 500; }
+        .text-left { text-align: left; } .text-center { text-align: center; }
+        .uppercase { text-transform: uppercase; } .tracking-wider { letter-spacing: 0.05em; }
+        .whitespace-nowrap { white-space: nowrap; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rounded { border-radius: 0.25rem; } .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; } .rounded-full { border-radius: 9999px; }
+        .border { border: 1px solid #e2e8f0; } .border-b { border-bottom: 1px solid #e2e8f0; }
+        .border-t { border-top: 1px solid #e2e8f0; }
+        .border-slate-200 { border-color: #e2e8f0; } .border-slate-700 { border-color: #334155; }
+        .border-slate-100 { border-color: #f1f5f9; }
+        .divide-y > * + * { border-top: 1px solid #e2e8f0; } .divide-slate-200 > * + * { border-color: #e2e8f0; }
+        .bg-white { background-color: #ffffff; } .bg-slate-50 { background-color: #f8fafc; }
+        .bg-slate-100 { background-color: #f1f5f9; } .bg-slate-200 { background-color: #e2e8f0; }
+        .bg-slate-300 { background-color: #cbd5e1; } .bg-slate-800 { background-color: #1e293b; }
+        .bg-slate-900 { background-color: #0f172a; }
+        .bg-slate-900\/50 { background-color: rgba(15, 23, 42, 0.5); }
+        .bg-slate-900\/70 { background-color: rgba(15, 23, 42, 0.7); }
+        .bg-primary { background-color: #0ea5e9; } .bg-secondary { background-color: #64748b; }
+        .bg-accent { background-color: #f59e0b; } .bg-danger { background-color: #ef4444; }
+        .bg-success { background-color: #22c55e; } .bg-warning { background-color: #eab308; }
+        .bg-whatsapp { background-color: #25D366; } .bg-b2b { background-color: #8b5cf6; }
+        .bg-herramienta { background-color: #ec4899; } .bg-taco { background-color: #f97316; }
+        .bg-proyecto { background-color: #8b5cf6; } .bg-contabilidad { background-color: #7c3aed; }
+        .bg-maquinas { background-color: #0891b2; } .bg-rifas { background-color: #d946ef; }
+        .bg-usuarios { background-color: #059669; }
+        .text-white { color: #ffffff; } .text-slate-300 { color: #cbd5e1; }
+        .text-slate-400 { color: #94a3b8; } .text-slate-500 { color: #64748b; }
+        .text-slate-600 { color: #475569; } .text-slate-700 { color: #334155; }
+        .text-slate-800 { color: #1e293b; } .text-primary { color: #0ea5e9; }
+        .text-danger { color: #ef4444; } .text-success { color: #22c55e; } .text-warning { color: #eab308; }
+        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+        .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
+        .ring-1 { box-shadow: 0 0 0 1px rgba(0,0,0,0.05); }
+        .ring-slate-200 { --tw-ring-color: #e2e8f0; box-shadow: 0 0 0 1px #e2e8f0; }
+        .transition { transition: all 0.15s ease; }
+        .transition-colors { transition: background-color 0.15s ease, color 0.15s ease; }
+        .transition-transform { transition: transform 0.3s ease; }
+        .duration-200 { transition-duration: 200ms; } .duration-300 { transition-duration: 300ms; }
+        .ease-in-out { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+        .hover\:bg-slate-600:hover { background-color: #475569; }
+        .hover\:bg-slate-800:hover { background-color: #1e293b; }
+        .hover\:bg-slate-300:hover { background-color: #cbd5e1; }
+        .hover\:bg-blue-600:hover { background-color: #2563eb; }
+        .hover\:bg-pink-600:hover { background-color: #db2777; }
+        .hover\:bg-orange-600:hover { background-color: #ea580c; }
+        .hover\:bg-violet-600:hover { background-color: #7c3aed; }
+        .hover\:bg-violet-700:hover { background-color: #6d28d9; }
+        .hover\:bg-amber-600:hover { background-color: #d97706; }
+        .hover\:bg-cyan-700:hover { background-color: #0e7490; }
+        .hover\:bg-fuchsia-700:hover { background-color: #a21caf; }
+        .hover\:bg-emerald-700:hover { background-color: #047857; }
+        .hover\:text-white:hover { color: #ffffff; }
+        .focus\:outline-none:focus { outline: none; }
+        .cursor-pointer { cursor: pointer; } .pointer-events-none { pointer-events: none; }
+        .z-30 { z-index: 30; } .z-40 { z-index: 40; } .z-50 { z-index: 50; } .z-\[60\] { z-index: 60; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        @media (min-width: 768px) {
+            .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .md\:hidden { display: none; }
+        }
+        @media (min-width: 1024px) {
+            .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .lg\:col-span-2 { grid-column: span 2 / span 2; }
+        }
+        .sidebar { width: 260px; transition: width 0.3s ease; }
+        .sidebar.collapsed { width: 72px; }
+        .sidebar.collapsed .sidebar-text, .sidebar.collapsed .sidebar-brand,
+        .sidebar.collapsed .sidebar-divider, .sidebar.collapsed .sidebar-machines,
+        .sidebar.collapsed .sidebar-user-info { display: none; }
+        .sidebar.collapsed .sidebar-btn { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+        .sidebar.collapsed .sidebar-toggle { margin-right: 0; margin-left: auto; }
+        .sidebar.collapsed .sidebar-header { justify-content: center; }
+        .sidebar.collapsed .sidebar-header .sidebar-toggle { margin: 0 auto; }
+        .sidebar.collapsed .sidebar-btn .sidebar-tooltip { display: block; }
+        .sidebar-tooltip {
+            display: none; position: absolute; left: 100%; top: 50%;
+            transform: translateY(-50%); margin-left: 8px; background: #1e293b; color: #fff;
+            padding: 0.25rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem;
+            white-space: nowrap; z-index: 100; pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .sidebar-btn { position: relative; }
+        .sidebar-btn:hover .sidebar-tooltip { display: block; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem 1rem; text-align: left; font-size: 0.875rem; }
+        thead th { background-color: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+        tbody tr { border-bottom: 1px solid #e2e8f0; }
+        tbody tr:last-child { border-bottom: none; }
+        .card { background: #ffffff; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 1rem; border: 1px solid #e2e8f0; }
+        button { cursor: pointer; font-family: inherit; }
+        .modal-container { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .estado-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em; cursor: pointer; transition: all 0.15s ease; border: 1px solid transparent; }
+        .estado-badge.diseno { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .estado-badge.cam { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+        .estado-badge.listo { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .estado-badge.noaplica { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+        .estado-badge:hover { filter: brightness(0.95); transform: scale(1.02); }
+        .clientes-vinculados-list { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem; }
+        .cliente-vinculado-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.6875rem; background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+        .cliente-vinculado-chip .remove-link { cursor: pointer; color: #94a3b8; font-weight: bold; }
+        .cliente-vinculado-chip .remove-link:hover { color: #ef4444; }
+        .proveedor-card { background: #ffffff; border-radius: 0.75rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: box-shadow 0.15s ease, transform 0.15s ease; overflow: hidden; }
+        .proveedor-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .proveedor-card .proveedor-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; background: #ffffff; transition: background 0.15s ease; user-select: none; }
+        .proveedor-card .proveedor-header:hover { background: #f8fafc; }
+        .proveedor-card .proveedor-header-left { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+        .proveedor-card .proveedor-chevron { transition: transform 0.25s ease; color: #94a3b8; flex-shrink: 0; }
+        .proveedor-card.expanded .proveedor-chevron { transform: rotate(90deg); color: #0ea5e9; }
+        .proveedor-card .proveedor-avatar { width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: linear-gradient(135deg, #0ea5e9, #7c3aed); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: bold; font-size: 0.875rem; flex-shrink: 0; }
+        .proveedor-card .proveedor-nombre { font-weight: 600; font-size: 1rem; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .proveedor-card .proveedor-vendedor { font-size: 0.75rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .proveedor-card .proveedor-acciones { display: flex; gap: 0.25rem; flex-shrink: 0; }
+        .proveedor-card .proveedor-acciones button { background: transparent; border: none; padding: 0.375rem; border-radius: 0.375rem; color: #94a3b8; transition: background 0.15s, color 0.15s; font-size: 0.875rem; }
+        .proveedor-card .proveedor-acciones button:hover { background: #f1f5f9; color: #1e293b; }
+        .proveedor-card .proveedor-acciones button.danger:hover { background: #fee2e2; color: #dc2626; }
+        .proveedor-card .proveedor-body { display: none; padding: 0 1rem 1rem 1rem; border-top: 1px solid #f1f5f9; }
+        .proveedor-card.expanded .proveedor-body { display: block; animation: slideDown 0.25s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        .proveedor-card .proveedor-info { font-size: 0.8125rem; color: #475569; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.75rem 0; border-bottom: 1px dashed #e2e8f0; }
+        .proveedor-card .proveedor-info a { color: #0ea5e9; text-decoration: none; word-break: break-all; }
+        .proveedor-card .proveedor-info a:hover { text-decoration: underline; }
+        .proveedor-card .proveedor-seccion { margin-top: 0.75rem; }
+        .proveedor-card .proveedor-seccion h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 600; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .proveedor-card .producto-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem; border-radius: 0.375rem; background: #f8fafc; margin-bottom: 0.25rem; font-size: 0.8125rem; border: 1px solid #f1f5f9; }
+        .proveedor-card .producto-item .producto-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #334155; }
+        .proveedor-card .producto-item .producto-tipo { font-size: 0.625rem; padding: 0.125rem 0.375rem; border-radius: 9999px; background: #e2e8f0; color: #475569; white-space: nowrap; }
+        .proveedor-card .producto-item .producto-tipo.comprado { background: #dcfce7; color: #166534; }
+        .proveedor-card .producto-item .producto-tipo.cotizado { background: #fef3c7; color: #92400e; }
+        .proveedor-card .producto-item .producto-precio { font-weight: 500; color: #0f172a; white-space: nowrap; font-size: 0.75rem; }
+        .proveedor-card .producto-item .producto-link { color: #0ea5e9; text-decoration: none; font-size: 0.75rem; white-space: nowrap; }
+        .proveedor-card .producto-item .producto-link:hover { text-decoration: underline; }
+        .proveedor-card .producto-item .producto-remove { color: #94a3b8; cursor: pointer; font-weight: bold; background: none; border: none; font-size: 0.875rem; padding: 0 0.25rem; }
+        .proveedor-card .producto-item .producto-remove:hover { color: #ef4444; }
+        .proveedor-card .producto-item .producto-qty { width: 3.5rem; padding: 0.125rem 0.375rem; border: 1px solid #e2e8f0; border-radius: 0.25rem; font-size: 0.75rem; text-align: center; }
+        .proveedor-card .proveedor-footer { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; padding-top: 0.75rem; border-top: 1px dashed #e2e8f0; }
+        .proveedor-card .proveedor-footer button { font-size: 0.75rem; padding: 0.5rem 0.875rem; border-radius: 0.375rem; border: none; cursor: pointer; font-weight: 500; transition: background 0.15s; display: inline-flex; align-items: center; gap: 0.375rem; }
+        .btn-vincular { background: #e2e8f0; color: #334155; } .btn-vincular:hover { background: #cbd5e1; }
+        .btn-pedido { background: #25D366; color: #ffffff; font-weight: 600 !important; } .btn-pedido:hover { background: #1da851; }
+        .btn-pedido:disabled { background: #a3e6b8; cursor: not-allowed; }
+        .producto-checkbox { accent-color: #0ea5e9; width: 1rem; height: 1rem; cursor: pointer; flex-shrink: 0; }
+        .proveedor-empty { grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: #94a3b8; font-size: 0.875rem; background: #ffffff; border-radius: 0.75rem; border: 1px dashed #cbd5e1; }
+        .badge-count { background: #0ea5e9; color: #ffffff; font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 9999px; font-weight: 600; margin-left: 0.375rem; }
+        .maquina-card { background: #ffffff; border-radius: 0.75rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow: hidden; transition: box-shadow 0.15s ease; }
+        .maquina-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .maquina-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; background: #ffffff; user-select: none; }
+        .maquina-header:hover { background: #f8fafc; }
+        .maquina-body { display: none; padding: 0 1rem 1rem; border-top: 1px solid #f1f5f9; }
+        .maquina-card.expanded .maquina-body { display: block; animation: slideDown 0.25s ease; }
+        .eje-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: #f8fafc; border-radius: 0.375rem; margin-bottom: 0.375rem; font-size: 0.8125rem; border: 1px solid #f1f5f9; }
+        .eje-paso { font-family: monospace; background: #e2e8f0; padding: 0.125rem 0.5rem; border-radius: 0.25rem; font-weight: 600; color: #0f172a; }
+        .perfil-material { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: #f0fdf4; border-radius: 0.375rem; margin-bottom: 0.375rem; font-size: 0.8125rem; border: 1px solid #bbf7d0; }
+        .bitacora-entry { padding: 0.5rem 0.75rem; background: #f8fafc; border-radius: 0.375rem; margin-bottom: 0.375rem; font-size: 0.8125rem; border-left: 3px solid #0891b2; }
+        .bitacora-fecha { font-size: 0.6875rem; color: #94a3b8; margin-bottom: 0.125rem; }
+        .rifas-embed-container { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 0.75rem; background: #f8fafc; }
+        .rifas-embed-container iframe { width: 100%; height: 100%; border: none; }
+        .usuario-card { background: #ffffff; border-radius: 0.75rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1rem; transition: box-shadow 0.15s; }
+        .usuario-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .usuario-avatar { width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: linear-gradient(135deg, #059669, #0ea5e9); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 0.875rem; flex-shrink: 0; }
+        .permiso-checkbox { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem; border-radius: 0.25rem; font-size: 0.8125rem; transition: background 0.15s; cursor: pointer; }
+        .permiso-checkbox:hover { background: #f1f5f9; }
+        .permiso-checkbox input[type="checkbox"] { accent-color: #0ea5e9; width: 1rem; height: 1rem; }
+        .rama-checkbox { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; padding: 0.25rem 0; cursor: pointer; }
+        .rama-checkbox input[type="checkbox"] { accent-color: #0ea5e9; width: 0.875rem; height: 0.875rem; }
+        .division-selector { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+        .division-btn { padding: 0.375rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; border: 1px solid #e2e8f0; background: #ffffff; color: #64748b; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+        .division-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .division-btn.active { background: #0ea5e9; color: #ffffff; border-color: #0ea5e9; }
+        .division-btn.active[data-division="Sol System (Digital)"] { background: #8b5cf6; border-color: #8b5cf6; }
+        .division-btn.active[data-division="Ingeniería Mecánica"] { background: #f59e0b; border-color: #f59e0b; }
+        .division-btn.active[data-division="Sol Forestal"] { background: #22c55e; border-color: #22c55e; }
+        .division-btn.active[data-division="Sol Creaciones"] { background: #ec4899; border-color: #ec4899; }
+        .carrito-proveedor { background: #ffffff; border-radius: 0.75rem; border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 0.75rem; }
+        .carrito-proveedor-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 0.875rem; color: #1e293b; }
+        .carrito-proveedor-body { padding: 0.75rem 1rem; }
+        .carrito-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid #f1f5f9; font-size: 0.8125rem; }
+        .carrito-item:last-child { border-bottom: none; }
+        .toast { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 0.5rem; color: #fff; font-size: 0.875rem; font-weight: 500; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); animation: toastIn 0.3s ease; pointer-events: auto; margin-bottom: 0.5rem; }
+        .toast.success { background: #22c55e; } .toast.error { background: #ef4444; }
+        .toast.warning { background: #f59e0b; } .toast.info { background: #0ea5e9; }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .config-card { background: #ffffff; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .config-card h3 { font-size: 0.9375rem; font-weight: 600; color: #1e293b; margin-bottom: 0.25rem; }
+        .config-card p { font-size: 0.8125rem; color: #64748b; margin-bottom: 0.75rem; }
+        .config-btn { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; padding: 0.5rem 0.875rem; border-radius: 0.5rem; border: none; cursor: pointer; font-weight: 500; transition: background 0.15s; }
+        .config-btn.primary { background: #0ea5e9; color: #ffffff; } .config-btn.primary:hover { background: #0284c7; }
+        .config-btn.neutral { background: #e2e8f0; color: #334155; } .config-btn.neutral:hover { background: #cbd5e1; }
+        .config-btn.danger { background: #fee2e2; color: #b91c1c; } .config-btn.danger:hover { background: #fecaca; }
+        /* Sub-tabs Magwell/Tacos/Otros */
+        #subTabsMagwell .division-btn.active { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex h-screen overflow-hidden bg-background">
+
+    <!-- ==================== TOASTS Y MODALES GLOBALES ==================== -->
+    <div id="toastContainer" class="fixed bottom-4 left-1/2 z-[60] pointer-events-none" style="transform: translateX(-50%);"></div>
+
+    <div id="modalContainer" class="fixed inset-0 bg-slate-900/50 z-40 hidden flex items-center justify-center p-4">
+        <div id="modalContent" class="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"></div>
+    </div>
+
+    <div id="passwordModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-4">
+        <div id="passwordContent" class="bg-white rounded-xl shadow-xl max-w-md w-full password-modal"></div>
+    </div>
+
+    <!-- Input file oculto para restaurar copias de seguridad -->
+    <input type="file" id="backupRestoreInput" accept=".json,application/json" class="hidden" style="display:none;">
+
+    <!-- ==================== SIDEBAR LATERAL COLAPSABLE ==================== -->
+    <aside id="sidebar" class="sidebar bg-slate-900 text-white flex flex-col shrink-0 z-30 transition-all duration-300 ease-in-out">
+
+        <div class="sidebar-header flex items-center border-b border-slate-700 h-16 shrink-0">
+            <div class="sidebar-brand flex items-center gap-2 px-3 flex-1 min-w-0">
+                <svg class="w-7 h-7 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <span class="sidebar-text font-bold text-sm whitespace-nowrap truncate">Sistema de Gestión</span>
+            </div>
+            <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="sidebar-toggle text-slate-400 hover:text-white hover:bg-slate-800 p-2 rounded-lg transition-colors shrink-0 mr-2" title="Encoger / Expandir menú" aria-label="Encoger o expandir el menú lateral">
+                <svg id="sidebarToggleIcon" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!--
+            IMPORTANTE: Los botones del sidebar usan id="btn-tab-<nombre>"
+            y data-tab="<nombre>". Las <section> de contenido usan
+            id="tab-<nombre>". Así NO hay colisión de IDs.
+        -->
+        <nav class="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
+            <button onclick="switchTab('ventas')" id="btn-tab-ventas" data-tab="ventas" data-tooltip="Ventas" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">💰</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Ventas</span><span class="sidebar-tooltip">Ventas</span>
+            </button>
+            <button onclick="switchTab('clientes')" id="btn-tab-clientes" data-tab="clientes" data-tooltip="Clientes" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">👥</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Clientes</span><span class="sidebar-tooltip">Clientes</span>
+            </button>
+            <button onclick="switchTab('clientesB2B')" id="btn-tab-clientesB2B" data-tab="clientesB2B" data-tooltip="Clientes B2B" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🏢</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Clientes B2B</span><span class="sidebar-tooltip">Clientes B2B</span>
+            </button>
+            <button onclick="switchTab('proveedores')" id="btn-tab-proveedores" data-tab="proveedores" data-tooltip="Proveedores" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🚚</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Proveedores</span><span class="sidebar-tooltip">Proveedores</span>
+            </button>
+            <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
+            <button onclick="switchTab('bodega')" id="btn-tab-bodega" data-tab="bodega" data-tooltip="Bodega" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">📦</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Bodega</span><span class="sidebar-tooltip">Bodega</span>
+            </button>
+            <button onclick="switchTab('herramientas')" id="btn-tab-herramientas" data-tab="herramientas" data-tooltip="Herramientas" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🔧</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Herramientas</span><span class="sidebar-tooltip">Herramientas</span>
+            </button>
+            <button onclick="switchTab('stock')" id="btn-tab-stock" data-tab="stock" data-tooltip="Stock" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">📊</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Stock</span><span class="sidebar-tooltip">Stock</span>
+            </button>
+            <button onclick="switchTab('kits')" id="btn-tab-kits" data-tab="kits" data-tooltip="Kits" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">📦</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Kits</span><span class="sidebar-tooltip">Kits</span>
+            </button>
+            <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
+            <button onclick="switchTab('fresados')" id="btn-tab-fresados" data-tab="fresados" data-tooltip="Magwell Fresados" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🔫</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Magwell Fresados</span><span class="sidebar-tooltip">Magwell Fresados</span>
+            </button>
+            <button onclick="abrirTacosUnificada()" id="btn-tab-tacos" data-tab="tacos" data-tooltip="Accesorios Tácticos" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">⚔️</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Accesorios Tácticos</span><span class="sidebar-tooltip">Accesorios Tácticos</span>
+            </button>
+            <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
+            <button onclick="switchTab('proyectos')" id="btn-tab-proyectos" data-tab="proyectos" data-tooltip="Proyectos" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🚀</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Proyectos</span><span class="sidebar-tooltip">Proyectos</span>
+            </button>
+            <button onclick="switchTab('tareas')" id="btn-tab-tareas" data-tab="tareas" data-tooltip="Tareas Diarias" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">✅</span>
+                <span class="sidebar-text text-sm font-medium whitespace-nowrap flex-1 text-left">Tareas Diarias</span>
+                <span id="activeTasksBadge" class="bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span>
+                <span class="sidebar-tooltip">Tareas Diarias</span>
+            </button>
+            <button onclick="abrirContabilidad()" id="btn-tab-contabilidad" data-tab="contabilidad" data-tooltip="Contabilidad" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">📊</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Contabilidad</span><span class="sidebar-tooltip">Contabilidad</span>
+            </button>
+            <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
+            <button onclick="switchTab('maquinas')" id="btn-tab-maquinas" data-tab="maquinas" data-tooltip="Máquinas" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">⚙️</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Máquinas</span><span class="sidebar-tooltip">Máquinas</span>
+            </button>
+            <button onclick="switchTab('rifas')" id="btn-tab-rifas" data-tab="rifas" data-tooltip="Rifas" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🎟️</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Rifas</span><span class="sidebar-tooltip">Rifas</span>
+            </button>
+            <button onclick="switchTab('usuarios')" id="btn-tab-usuarios" data-tab="usuarios" data-tooltip="Usuarios" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">👤</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Usuarios</span><span class="sidebar-tooltip">Usuarios</span>
+            </button>
+            <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
+            <button onclick="switchTab('configuracion')" id="btn-tab-configuracion" data-tab="configuracion" data-tooltip="Configuración" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">⚙️</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Configuración</span><span class="sidebar-tooltip">Configuración</span>
+            </button>
+        </nav>
+
+        <!-- INDICADOR DE USUARIO ACTIVO -->
+        <div id="sidebarUserInfo" class="sidebar-user-info border-t border-slate-700 px-3 py-3 shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shrink-0" id="userAvatar">SA</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-white truncate" id="userName">Administrador</p>
+                    <p class="text-[10px] text-slate-400 truncate" id="userRole">Admin</p>
+                </div>
+                <button onclick="cambiarUsuario()" class="text-slate-400 hover:text-white p-1 rounded transition-colors" title="Cambiar usuario">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                    </svg>
+                </button>
+            </div>
+            <a href="./index.html" class="text-[10px] text-slate-500 hover:text-slate-300 mt-1 inline-block transition-colors">← Volver al login</a>
+        </div>
+    </aside>
+
+    <!-- ==================== ÁREA PRINCIPAL ==================== -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+
+        <header class="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center gap-3 shrink-0">
+            <button onclick="toggleSidebar()" class="p-1 rounded hover:bg-slate-800" aria-label="Abrir menú">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+            <h1 class="text-sm font-bold">Sistema de Gestión Integral</h1>
+        </header>
+
+        <main class="flex-1 overflow-hidden relative" id="mainContent">
+            <div id="loadingOverlay" class="absolute inset-0 bg-background flex flex-col items-center justify-center z-30 hidden">
+                <svg class="animate-spin h-10 w-10 text-primary mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="text-slate-500 font-medium">Cargando datos...</p>
+            </div>
+
+            <!-- ==================== TAB: VENTAS ==================== -->
+            <section id="tab-ventas" class="tab-content h-full flex flex-col bg-white">
+                <div class="p-4 border-b border-slate-200 flex flex-col gap-3 bg-slate-50 shrink-0">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-slate-800">Registro de Ventas</h2>
+                        <div class="flex gap-2">
+                            <button onclick="openSeleccionarClienteModal()" class="bg-secondary hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> Cliente
+                            </button>
+                            <button onclick="openVentaModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Manual
+                            </button>
+                        </div>
+                    </div>
+                    <div class="division-selector" id="divisionSelector">
+                        <button type="button" class="division-btn active" data-division="Sol Accesorios" onclick="seleccionarDivision('Sol Accesorios')">Sol Accesorios</button>
+                        <button type="button" class="division-btn" data-division="Sol System (Digital)" onclick="seleccionarDivision('Sol System (Digital)')">Sol System (Digital)</button>
+                        <button type="button" class="division-btn" data-division="Ingeniería Mecánica" onclick="seleccionarDivision('Ingeniería Mecánica')">Ingeniería Mecánica</button>
+                        <button type="button" class="division-btn" data-division="Sol Forestal" onclick="seleccionarDivision('Sol Forestal')">Sol Forestal</button>
+                        <button type="button" class="division-btn" data-division="Sol Creaciones" onclick="seleccionarDivision('Sol Creaciones')">Sol Creaciones</button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="overflow-x-auto ring-1 ring-slate-200 rounded-lg">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider text-left">
+                                <tr>
+                                    <th class="px-4 py-3">No.</th><th class="px-4 py-3">Nombre</th>
+                                    <th class="px-4 py-3">Teléfonos</th><th class="px-4 py-3">Dirección</th>
+                                    <th class="px-4 py-3">Descripción</th><th class="px-4 py-3">Costo</th>
+                                    <th class="px-4 py-3">Estado</th><th class="px-4 py-3">No. Guía</th>
+                                    <th class="px-4 py-3">Courier</th><th class="px-4 py-3 text-center">WhatsApp</th>
+                                    <th class="px-4 py-3 text-center">Tarea</th><th class="px-4 py-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ventasTableBody" class="bg-white divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="font-semibold text-slate-700">📦 Ventas Entregadas / Archivadas</h3>
+                            <button onclick="toggleVentasArchivadas()" class="toggle-ventas-archivadas text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-3 py-1 rounded-full transition">
+                                <span id="toggleVentasArchivadasText">Mostrar</span> (<span id="ventasArchivadasCount">0</span>)
+                            </button>
+                        </div>
+                        <div id="ventasArchivadasContainer" class="overflow-x-auto ring-1 ring-slate-200 rounded-lg hidden"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: CLIENTES ==================== -->
+            <section id="tab-clientes" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">👥 Gestión de Clientes</h2>
+                    <button onclick="openClienteModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Cliente
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-slate-700 mb-3">📌 Clientes Activos</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="clientesContainer"></div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="font-semibold text-slate-700">📦 Clientes Archivados</h3>
+                            <button onclick="toggleArchivados()" class="toggle-archivados text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-3 py-1 rounded-full transition">
+                                <span id="toggleArchivadosText">Mostrar</span> (<span id="archivadosCount">0</span>)
+                            </button>
+                        </div>
+                        <div id="clientesArchivadosContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: CLIENTES B2B ==================== -->
+            <section id="tab-clientesB2B" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">🏢 Gestión de Clientes B2B</h2>
+                    <button onclick="openClienteB2BModal()" class="bg-b2b hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Cliente B2B
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-slate-700 mb-3">📌 Clientes B2B Activos</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="clientesB2BContainer"></div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="font-semibold text-slate-700">📦 Clientes B2B Archivados</h3>
+                            <button onclick="toggleB2BArchivados()" class="toggle-archivados text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-3 py-1 rounded-full transition">
+                                <span id="toggleB2BArchivadosText">Mostrar</span> (<span id="b2bArchivadosCount">0</span>)
+                            </button>
+                        </div>
+                        <div id="clientesB2BArchivadosContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hidden"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: PROVEEDORES ==================== -->
+            <section id="tab-proveedores" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">🚚 Gestión de Proveedores</h2>
+                    <div class="flex gap-2">
+                        <button onclick="openProveedorModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Proveedor
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div id="proveedoresContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: BODEGA (SIN Piezas Fabricadas) ==================== -->
+            <section id="tab-bodega" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">📦 Gestión de Bodega</h2>
+                    <button onclick="openBodegaModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Material
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="bodegaContainer"></div>
+                    <!-- ⚠️ #piezasFabricadasContainer eliminado (requerimiento) -->
+                    <div class="mt-6">
+                        <h3 class="font-semibold text-slate-700 mb-3">🛒 Carrito de Compras (por Proveedor)</h3>
+                        <div id="carritoComprasContainer"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: HERRAMIENTAS ==================== -->
+            <section id="tab-herramientas" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">🔧 Gestión de Herramientas</h2>
+                    <button onclick="openHerramientaModal()" class="bg-herramienta hover:bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva Herramienta
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="herramientasContainer"></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: STOCK ==================== -->
+            <section id="tab-stock" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">📊 Gestión de Stock (Accesorios)</h2>
+                    <button onclick="openStockModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Accesorio
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="overflow-x-auto ring-1 ring-slate-200 rounded-lg">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider text-left">
+                                <tr>
+                                    <th class="px-4 py-3">No.</th><th class="px-4 py-3">Tipo</th>
+                                    <th class="px-4 py-3">Detalle</th><th class="px-4 py-3">Costo</th>
+                                    <th class="px-4 py-3">Stock</th><th class="px-4 py-3 text-center">Vincular a Venta</th>
+                                    <th class="px-4 py-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTableBody" class="bg-white divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: KITS ==================== -->
+            <section id="tab-kits" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">📦 Gestión de Kits</h2>
+                    <button onclick="openKitModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Kit
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="overflow-x-auto ring-1 ring-slate-200 rounded-lg">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider text-left">
+                                <tr>
+                                    <th class="px-4 py-3">No.</th><th class="px-4 py-3">Nombre</th>
+                                    <th class="px-4 py-3">Teléfonos</th><th class="px-4 py-3">Descripción</th>
+                                    <th class="px-4 py-3">Estado</th><th class="px-4 py-3 text-center">WhatsApp</th>
+                                    <th class="px-4 py-3 text-center">Tarea</th><th class="px-4 py-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kitsTableBody" class="bg-white divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================
+                 TAB UNIFICADA: MAGWELL / TACOS / OTROS ACCESORIOS
+                 - Selector superior #subTabsMagwell (Magwell | Tacos | Otros)
+                 - Contenedor único #armasListContainer
+                 - El módulo magwell-fresados-tacos.js controla la sub-pestaña
+                 ============================================================ -->
+            <section id="tab-fresados" class="tab-content h-full flex flex-col hidden bg-slate-50">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">🔫 Magwell / Tacos / Otros Accesorios</h2>
+                    <div class="flex gap-2">
+                        <button onclick="openDesignModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">+ Nuevo Diseño Global</button>
+                        <button onclick="openArmaModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">+ Agregar Arma</button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 md:p-6">
+                    <!-- Selector de sub-pestañas (Magwell | Tacos | Otros Accesorios) -->
+                    <div id="subTabsMagwell" class="flex gap-2 mb-4 flex-wrap"></div>
+                    <!-- Contenedor único de la sub-pestaña activa -->
+                    <div id="armasListContainer"></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: PROYECTOS ==================== -->
+            <section id="tab-proyectos" class="tab-content h-full flex flex-col hidden bg-slate-50 overflow-auto p-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-slate-800">🚀 Gestión de Proyectos</h2>
+                    <button onclick="openProyectoModal()" class="bg-proyecto hover:bg-violet-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Proyecto
+                    </button>
+                </div>
+                <div id="proyectosContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+            </section>
+
+            <!-- ==================== TAB: TAREAS DIARIAS ==================== -->
+            <section id="tab-tareas" class="tab-content h-full flex flex-col hidden bg-background">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">Tablero de Tareas Diarias</h2>
+                    <div class="flex gap-2">
+                        <button onclick="openFreeTaskModal()" class="bg-accent hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">+ Tarea Libre</button>
+                        <button onclick="openActividadEspecialModal()" class="actividad-especial-btn px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">⭐ Actividad Especial</button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-4 flex flex-col">
+                        <h3 class="font-semibold text-slate-700 flex items-center gap-2">📋 Tareas en Progreso</h3>
+                        <div id="activeTasksContainer" class="space-y-3 pb-8"></div>
+                    </div>
+                    <div class="space-y-4">
+                        <h3 class="font-semibold text-slate-700 flex items-center gap-2">✅ Resumen Semanal</h3>
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 max-h-[70vh] overflow-y-auto" id="weeklySummaryContainer">
+                            <div id="weeklySummaryStats" class="mb-4 pb-4 border-b border-slate-100"></div>
+                            <ul id="weeklyTasksList" class="space-y-3 text-sm text-slate-600"></ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: CONTABILIDAD ==================== -->
+            <section id="tab-contabilidad" class="tab-content h-full flex flex-col hidden bg-white overflow-auto p-4">
+                <div id="contabilidadContainer"></div>
+            </section>
+
+            <!-- ==================== TAB: MÁQUINAS ==================== -->
+            <section id="tab-maquinas" class="tab-content h-full flex flex-col hidden bg-slate-50">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">⚙️ Gestión de Máquinas</h2>
+                    <button onclick="openMaquinaModal()" class="bg-maquinas hover:bg-cyan-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva Máquina
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 md:p-6" id="maquinasContainer"></div>
+            </section>
+
+            <!-- ==================== TAB: RIFAS ==================== -->
+            <section id="tab-rifas" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">🎟️ Módulo de Rifas</h2>
+                    <a href="./rifas/index.html" target="_blank" class="bg-rifas hover:bg-fuchsia-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg> Abrir en nueva ventana
+                    </a>
+                </div>
+                <div class="flex-1 p-4">
+                    <div class="rifas-embed-container">
+                        <iframe src="./rifas/index.html" title="Módulo de Rifas" loading="lazy"></iframe>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: USUARIOS ==================== -->
+            <section id="tab-usuarios" class="tab-content h-full flex flex-col hidden bg-white">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">👤 Gestión de Usuarios</h2>
+                    <button onclick="openUsuarioModal()" class="bg-usuarios hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nuevo Usuario
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="usuariosContainer"></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: CONFIGURACIÓN ==================== -->
+            <section id="tab-configuracion" class="tab-content h-full flex flex-col hidden bg-slate-50">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                    <h2 class="text-lg font-bold text-slate-800">⚙️ Configuración y Respaldos</h2>
+                    <span class="text-xs text-slate-400">Administración de datos del SGI</span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 md:p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="configuracionContainer"></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ================================================================
+         SCRIPT INLINE MÍNIMO: SOLO UI AUXILIAR
+         - Restaurar copia
+         - Escape para cerrar modales
+         - cambiarUsuario
+         - abrirTacosUnificada (delega a switchTab + cambiarSubpestanaFresados)
+         ================================================================ -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('backupRestoreInput');
+            if (!input) return;
+            input.addEventListener('change', function(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                if (typeof window.procesarArchivoRestauracion === 'function') {
+                    window.procesarArchivoRestauracion(file);
+                } else {
+                    console.warn('⚠️ procesarArchivoRestauracion no disponible aún.');
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('⚠️ Sistema de restauración no disponible', 'warning');
+                    }
+                }
+                event.target.value = '';
+            });
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key !== 'Escape') return;
+            if (typeof window.closeModal === 'function') window.closeModal();
+            const pwd = document.getElementById('passwordModal');
+            if (pwd) pwd.classList.add('hidden');
+        });
+
+        function cambiarUsuario() {
+            if (typeof window.cerrarSesion === 'function') {
+                window.cerrarSesion();
+            } else {
+                try { localStorage.removeItem('sgi_usuarioActivo'); } catch (e) {}
+                window.location.href = './index.html';
+            }
+        }
+        window.cambiarUsuario = cambiarUsuario;
+
+        /**
+         * Abre la pestaña unificada en la sub-pestaña "Tacos".
+         * - Si el módulo magwell-fresados-tacos.js ya está cargado,
+         *   delega en su función cambiarSubpestanaFresados('tacos').
+         * - Si no, fuerza el render por switchTab('fresados') y luego
+         *   activa la sub-pestaña apenas esté disponible.
+         */
+        function abrirTacosUnificada() {
+            if (typeof window.switchTab === 'function') {
+                window.switchTab('fresados');
+            }
+            if (typeof window.cambiarSubpestanaFresados === 'function') {
+                try { window.cambiarSubpestanaFresados('tacos'); }
+                catch (e) { console.warn('[abrirTacosUnificada] cambiarSubpestanaFresados:', e); }
+            } else {
+                // Fallback: reintentar en el próximo tick por si el módulo aún no cargó
+                setTimeout(function () {
+                    if (typeof window.cambiarSubpestanaFresados === 'function') {
+                        try { window.cambiarSubpestanaFresados('tacos'); }
+                        catch (e) { console.warn('[abrirTacosUnificada/retry]', e); }
+                    }
+                }, 100);
+            }
+        }
+        window.abrirTacosUnificada = abrirTacosUnificada;
+    </script>
+
+    <!-- ================================================================
+         ORDEN EXACTO DE CARGA DE LOS MÓDULOS DEL SGI
+         ================================================================ -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/config.js"></script>
+    <script src="./js/supabase-client.js"></script>
+    <script src="./js/sgi.js"></script>
+    <script src="./js/ventas.js"></script>
+    <script src="./js/clientes-clientesb2b.js"></script>
+    <script src="./js/proveedores.js"></script>
+    <script src="./js/bodega.js"></script>
+    <script src="./js/herramientas.js"></script>
+    <script src="./js/stock.js"></script>
+    <script src="./js/kits.js"></script>
+    <script src="./js/magwell-fresados-tacos.js"></script>
+    <script src="./js/proyectos.js"></script>
+    <script src="./js/tareas.js"></script>
+    <script src="./js/contabilidad.js"></script>
+    <script src="./js/maquinas.js"></script>
+    <script src="./js/usuarios.js"></script>
+    <script src="./js/configuracion.js"></script>
+</body>
+</html>
