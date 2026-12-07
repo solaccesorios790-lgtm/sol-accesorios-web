@@ -1,7 +1,8 @@
 /* ============================================================
    MÓDULO STOCK - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/stock.js
-   v2.0 - Extraído de sgi.js v5.2 + código correlativo único
+   v2.1 - Extraído de sgi.js v5.2 + código correlativo único
+          + validación de códigos duplicados corregida (editar/crear)
 
    Responsabilidades:
    - Render de la tabla de accesorios en stock (con vínculo a venta
@@ -14,8 +15,12 @@
      existente en stock / armas / tacos / otrosAccesorios + 1,
      empezando en 1). Visible en la tabla como "Cód. #N".
    - Permite editar manualmente `codigo` en openStockModal, validando
-     que no se repita con otro registro de stock ni con ítems de
-     tarjetas (armas / tacos / otrosAccesorios).
+     que no se repita con OTRO registro de stock ni con OTROS ítems
+     de tarjetas (armas / tacos / otrosAccesorios).
+   - Al editar un producto de Stock vinculado a una tarjeta, el propio
+     ítem vinculado (itemId) y el propio registro de Stock quedan
+     EXCLUIDOS de la validación, permitiendo guardar cambios de
+     costo/stock/tipo/detalle sin falsos positivos de "código en uso".
 
    REGLAS DE COEXISTENCIA CON sgi.js:
    - NO redeclara appState, showToast, showModal, closeModal,
@@ -129,16 +134,36 @@
         return codigo;
     }
 
+    // ==================== VALIDACIÓN DE CÓDIGO ÚNICO ====================
     /**
-     * Devuelve true si el código ya está en uso (en stock o en items de
-     * armas / tacos / otrosAccesorios), excluyendo opcionalmente un id
-     * de stock (para permitir conservar el propio código al editar).
+     * Devuelve true si `codigo` ya está en uso por OTRO producto/ítem,
+     * excluyendo explícitamente:
+     *   - el registro de Stock cuyo id === excluirStockId
+     *   - el ítem de tarjeta cuyo id === excluirItemId
+     *   - cualquier ítem de tarjeta cuyo codigo coincida con
+     *     `codigoActualVinculado` cuando se está editando el registro de
+     *     Stock que lo posee (evita falsos positivos al guardar sin
+     *     cambiar el código).
+     *
+     * @param {object} state
+     * @param {number|string} codigo            Código a validar.
+     * @param {string} [excluirStockId]         id del registro de Stock en edición.
+     * @param {string} [excluirItemId]          id del ítem vinculado en edición.
+     * @param {number|string} [codigoActualVinculado] Código actual del ítem vinculado.
+     * @returns {boolean}
      */
-    function _codigoEnUso(state, codigo, excluirStockId) {
+    function _codigoEnUso(state, codigo, excluirStockId, excluirItemId, codigoActualVinculado) {
         if (codigo === undefined || codigo === null) return false;
         var cod = parseInt(codigo, 10);
         if (!isFinite(cod)) return false;
 
+        var codVinculado = null;
+        if (codigoActualVinculado !== undefined && codigoActualVinculado !== null) {
+            var cv = parseInt(codigoActualVinculado, 10);
+            if (isFinite(cv)) codVinculado = cv;
+        }
+
+        // 1) Validar en stock, ignorando el propio registro en edición
         var enStock = (state.stock || []).some(function (s) {
             if (!s) return false;
             if (excluirStockId && String(s.id) === String(excluirStockId)) return false;
@@ -146,11 +171,26 @@
         });
         if (enStock) return true;
 
+        // 2) Validar en tarjetas, ignorando el ítem vinculado en edición
         var enTarjetas = ['armas', 'tacos', 'otrosAccesorios'].some(function (grupo) {
             return (state[grupo] || []).some(function (t) {
                 if (!t || !Array.isArray(t.items)) return false;
                 return t.items.some(function (it) {
-                    return it && it.codigo !== undefined && parseInt(it.codigo, 10) === cod;
+                    if (!it || it.codigo === undefined) return false;
+                    var itCod = parseInt(it.codigo, 10);
+                    if (!isFinite(itCod) || itCod !== cod) return false;
+
+                    // Excluir el propio ítem en edición
+                    if (excluirItemId && String(it.id) === String(excluirItemId)) {
+                        return false;
+                    }
+                    // Excluir ítems cuyo código sea el actualmente vinculado
+                    // al registro de Stock en edición (evita bloqueo al
+                    // guardar sin haber cambiado el código).
+                    if (codVinculado !== null && itCod === codVinculado) {
+                        return false;
+                    }
+                    return true;
                 });
             });
         });
@@ -250,6 +290,24 @@
             if (s && s.ventaId !== undefined) {
                 formEl.setAttribute('data-venta-id', String(s.ventaId || ''));
             }
+            // Código actual del registro (para detectar si el usuario lo cambió)
+            if (s && s.codigo !== undefined) {
+                formEl.setAttribute('data-codigo-actual', String(s.codigo));
+            }
+            // Código actual del ítem vinculado (si existe) para excluirlo
+            // de la validación de duplicados al guardar sin cambiar el código.
+            if (s && s.grupoKey && s.tarjetaId && s.itemId) {
+                var grupo = state[s.grupoKey] || [];
+                var tarjeta = grupo.find(function (t) { return String(t.id) === String(s.tarjetaId); });
+                if (tarjeta && Array.isArray(tarjeta.items)) {
+                    var itemVinc = tarjeta.items.find(function (it) {
+                        return String(it.id) === String(s.itemId);
+                    });
+                    if (itemVinc && itemVinc.codigo !== undefined) {
+                        formEl.setAttribute('data-codigo-vinculado', String(itemVinc.codigo));
+                    }
+                }
+            }
         }
     }
 
@@ -264,7 +322,8 @@
      * al editar un accesorio existente.
      *
      * Asigna `codigo` correlativo único al crear, o conserva el existente
-     * al editar. Valida que no se repita.
+     * al editar. Valida que no se repita (excluyendo el propio registro
+     * de Stock y el ítem vinculado de tarjeta).
      */
     function guardarStock(e, id) {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -305,19 +364,39 @@
                 return;
             }
 
+            // Leer metadatos de vínculo guardados en el form
+            var itemIdVinculado = form.getAttribute('data-item-id') || s.itemId || '';
+            var codigoVinculadoRaw = form.getAttribute('data-codigo-vinculado');
+            var codigoVinculado = null;
+            if (codigoVinculadoRaw !== null && String(codigoVinculadoRaw).trim() !== '') {
+                var cv = parseInt(codigoVinculadoRaw, 10);
+                if (isFinite(cv)) codigoVinculado = cv;
+            }
+            // Si no había data-codigo-vinculado, intentar deducirlo del stock actual
+            if (codigoVinculado === null && s.codigo !== undefined) {
+                codigoVinculado = parseInt(s.codigo, 10);
+                if (!isFinite(codigoVinculado)) codigoVinculado = null;
+            }
+
             // Determinar el código final
+            var codigoActual = (s.codigo !== undefined) ? parseInt(s.codigo, 10) : NaN;
             var codigoFinal;
             if (isFinite(codigoManual) && codigoManual >= 1) {
                 codigoFinal = codigoManual;
-            } else if (s.codigo !== undefined) {
-                codigoFinal = parseInt(s.codigo, 10);
+            } else if (isFinite(codigoActual)) {
+                codigoFinal = codigoActual;
             } else {
                 codigoFinal = _siguienteCodigo(state);
             }
 
-            if (_codigoEnUso(state, codigoFinal, s.id)) {
-                _toast('⚠️ El código #' + codigoFinal + ' ya está en uso', 'warning');
-                return;
+            // Solo validar duplicados si el código CAMBIÓ respecto al actual.
+            // Si el usuario no cambió el código, permitir guardar sin bloquear.
+            var codigoCambio = !(isFinite(codigoActual) && codigoFinal === codigoActual);
+            if (codigoCambio) {
+                if (_codigoEnUso(state, codigoFinal, s.id, itemIdVinculado, codigoVinculado)) {
+                    _toast('⚠️ El código #' + codigoFinal + ' ya está en uso', 'warning');
+                    return;
+                }
             }
 
             s.codigo = codigoFinal;
@@ -327,15 +406,17 @@
             s.costo = costo;
             s.stock = stock;
             // Preserva metadatos de vínculo (no editables visualmente, pero
-            // conservados por si existían).
-            // s.ventaId, s.stockVinculado, s.estadoAccesorio, s.grupoKey,
-            // s.tarjetaId, s.itemId se mantienen tal cual estaban.
+            // conservados por si existían):
+            //   s.ventaId, s.stockVinculado, s.estadoAccesorio,
+            //   s.grupoKey, s.tarjetaId, s.itemId se mantienen tal cual.
             s.updatedAt = Date.now();
         } else {
             // -------- CREACIÓN --------
             var codigoNuevo;
             if (isFinite(codigoManual) && codigoManual >= 1) {
-                if (_codigoEnUso(state, codigoManual, null)) {
+                // En creación, el propio registro aún no existe: excluirStockId
+                // debe ser null y no hay ítem vinculado.
+                if (_codigoEnUso(state, codigoManual, null, null, null)) {
                     _toast('⚠️ El código #' + codigoManual + ' ya está en uso', 'warning');
                     return;
                 }
@@ -420,5 +501,5 @@
         _bootstrap();
     }
 
-    console.log('[stock.js] Módulo Stock v2.0 cargado correctamente.');
+    console.log('[stock.js] Módulo Stock v2.1 cargado correctamente.');
 })();
