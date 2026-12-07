@@ -1,9 +1,10 @@
 /* ============================================================
    SISTEMA DE GESTIÓN INTEGRAL - NÚCLEO (SGI)
    Archivo: gestion-integral/js/sgi.js
-   v6.1 - Núcleo limpio + delegación a módulos js/<modulo>.js
+   v6.2 - Núcleo limpio + delegación a módulos js/<modulo>.js
           + helper centralizado esUsuarioAdministrador()
           + lectura de sesión desde sessionStorage ('sol_sesion_activa')
+          + sincronización COMPLETA con sgi_estado_modulos (todas las claves)
 
    Este archivo SOLO contiene:
    - Constantes y configuración
@@ -33,6 +34,34 @@ const STORAGE_HISTORY_KEY = 'sgi_backupHistory';
 const STORAGE_SESSION_KEY = 'sgi_usuarioActivo';
 const STORAGE_DIVISION_KEY = 'sgi_divisionActiva';
 const STORAGE_SESION_SUPABASE_KEY = 'sol_sesion_activa';
+
+// ==================== CLAVES SINCRONIZADAS CON SUPABASE ====================
+/**
+ * Lista canónica de claves de appState que se sincronizan con la nube
+ * (tabla sgi_estado_modulos). Cualquier clave fuera de esta lista NO se
+ * sube/baja automáticamente para evitar escrituras accidentales.
+ */
+const CLAVES_SINCRONIZADAS = [
+    'ventas',
+    'clientes',
+    'clientesB2B',
+    'proveedores',
+    'bodega',
+    'herramientas',
+    'stock',
+    'kits',
+    'armas',
+    'designs',
+    'tacos',
+    'proyectos',
+    'tareas',
+    'tareasCompletadasLog',
+    'maquinas',
+    'maquinasConfig',
+    'usuarios',
+    'contabilidad',
+    'divisionActiva'
+];
 
 // ==================== CONFIGURACIÓN Y ESTADO INICIAL ====================
 const DIVISIONES_VENTAS = [
@@ -204,6 +233,8 @@ window.enviarWhatsApp = enviarWhatsApp;
 // ==================== PERSISTENCIA ====================
 function saveToLocalStorage() {
     try {
+        // Sincronizar la referencia única de appState en window
+        window.appState = appState;
         const serializable = JSON.parse(JSON.stringify(appState));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
         sincronizarConSupabase();
@@ -224,35 +255,145 @@ function cargarEstadoInicial() {
                 appState = Object.assign({}, appState, parsed);
                 if (!Array.isArray(appState.usuarios)) appState.usuarios = [];
                 if (!Array.isArray(appState.maquinasConfig)) appState.maquinasConfig = [];
+                if (!Array.isArray(appState.proveedores)) appState.proveedores = [];
+                if (!Array.isArray(appState.ventas)) appState.ventas = [];
+                if (!Array.isArray(appState.clientes)) appState.clientes = [];
+                if (!Array.isArray(appState.clientesB2B)) appState.clientesB2B = [];
+                if (!Array.isArray(appState.bodega)) appState.bodega = [];
+                if (!Array.isArray(appState.herramientas)) appState.herramientas = [];
+                if (!Array.isArray(appState.stock)) appState.stock = [];
+                if (!Array.isArray(appState.kits)) appState.kits = [];
+                if (!Array.isArray(appState.armas)) appState.armas = [];
+                if (!Array.isArray(appState.designs)) appState.designs = [];
+                if (!Array.isArray(appState.tacos)) appState.tacos = [];
+                if (!Array.isArray(appState.proyectos)) appState.proyectos = [];
+                if (!Array.isArray(appState.tareas)) appState.tareas = [];
+                if (!Array.isArray(appState.tareasCompletadasLog)) appState.tareasCompletadasLog = [];
                 if (!appState.divisionActiva) appState.divisionActiva = 'Sol Accesorios';
-                if (!appState.contabilidad) appState.contabilidad = { password: null, gananciasExtras: [], gastos: [] };
+                if (!appState.contabilidad || typeof appState.contabilidad !== 'object') {
+                    appState.contabilidad = { password: null, gananciasExtras: [], gastos: [] };
+                }
+                if (!Array.isArray(appState.contabilidad.gananciasExtras)) appState.contabilidad.gananciasExtras = [];
+                if (!Array.isArray(appState.contabilidad.gastos)) appState.contabilidad.gastos = [];
+                // Sincronizar referencia única
+                window.appState = appState;
                 console.log('[SGI] Estado cargado desde', key);
                 return;
             }
         } catch (e) { console.warn('Error parseando', key, e); }
     }
+    // Aunque no se haya cargado nada, garantizar la referencia en window
+    window.appState = appState;
 }
 window.cargarEstadoInicial = cargarEstadoInicial;
 
 // ==================== SUPABASE (BEST-EFFORT) ====================
+/**
+ * Sincroniza TODAS las claves de CLAVES_SINCRONIZADAS hacia
+ * sgi_estado_modulos usando saveEstadoModulo de forma paralela.
+ * No bloquea: usa Promise.allSettled para tolerar fallos parciales.
+ */
 async function sincronizarConSupabase() {
     if (!window.SGISupabase || !window.SGISupabase.isReady) return;
+    if (typeof window.SGISupabase.saveEstadoModulo !== 'function') return;
+
     try {
-        await window.SGISupabase.saveEstadoModulo('maquinas', appState.maquinasConfig || []);
-        await window.SGISupabase.saveEstadoModulo('usuarios', appState.usuarios || []);
-    } catch (e) { console.warn('[SGI] Sync Supabase falló (offline):', e); }
+        const tareas = CLAVES_SINCRONIZADAS.map(clave => {
+            const valor = appState[clave];
+            // No subir undefined; para arrays vacíos sí subimos (representa "vacío intencional")
+            if (valor === undefined) return Promise.resolve(null);
+            return window.SGISupabase.saveEstadoModulo(clave, valor);
+        });
+        const resultados = await Promise.allSettled(tareas);
+        const fallos = resultados.filter(r => r.status === 'rejected');
+        if (fallos.length > 0) {
+            console.warn('[SGI] Sync Supabase: algunos módulos fallaron:', fallos.length);
+        }
+    } catch (e) {
+        console.warn('[SGI] Sync Supabase falló (offline):', e);
+    }
 }
+
+/**
+ * Carga TODAS las claves presentes en sgi_estado_modulos y las aplica a
+ * appState, respetando el tipo (array/objeto) y normalizando arrays
+ * faltantes. Guarda en localStorage sin bucle infinito (no re-sube) y
+ * dispara renderAll() si el DOM ya está listo.
+ */
 async function cargarDesdeSupabase() {
     if (!window.SGISupabase || !window.SGISupabase.isReady) return;
+    if (typeof window.SGISupabase.fetchEstadoModulos !== 'function') return;
+
     try {
         const res = await window.SGISupabase.fetchEstadoModulos();
-        if (res.ok && Array.isArray(res.data)) {
-            const maq = res.data.find(r => r.clave === 'maquinas');
-            if (maq && Array.isArray(maq.datos)) appState.maquinasConfig = maq.datos;
-            const usr = res.data.find(r => r.clave === 'usuarios');
-            if (usr && Array.isArray(usr.datos)) appState.usuarios = usr.datos;
+        if (!res.ok || !Array.isArray(res.data)) return;
+
+        let huboCambios = false;
+
+        res.data.forEach(fila => {
+            if (!fila || typeof fila.clave !== 'string') return;
+            const clave = fila.clave;
+            if (CLAVES_SINCRONIZADAS.indexOf(clave) === -1) return; // ignorar claves no canónicas
+            const datos = fila.datos;
+
+            if (datos === null || datos === undefined) return;
+
+            // Determinar tipo esperado según el estado actual
+            const actual = appState[clave];
+
+            if (Array.isArray(actual) || Array.isArray(datos)) {
+                // Normalizar a array
+                if (Array.isArray(datos)) {
+                    appState[clave] = datos;
+                } else {
+                    // Si lo remoto no es array, pero se espera array, ignoramos
+                    console.warn(`[SGI] Clave ${clave}: se esperaba array, se recibió otro tipo. Se ignora.`);
+                    return;
+                }
+            } else if (clave === 'contabilidad') {
+                // Objeto especial: normalizar estructura
+                const base = { password: null, gananciasExtras: [], gastos: [] };
+                if (datos && typeof datos === 'object') {
+                    appState.contabilidad = Object.assign({}, base, datos);
+                    if (!Array.isArray(appState.contabilidad.gananciasExtras)) appState.contabilidad.gananciasExtras = [];
+                    if (!Array.isArray(appState.contabilidad.gastos)) appState.contabilidad.gastos = [];
+                } else {
+                    return;
+                }
+            } else if (clave === 'divisionActiva') {
+                if (typeof datos === 'string' && datos.length > 0) {
+                    appState.divisionActiva = datos;
+                } else {
+                    return;
+                }
+            } else {
+                // Otros tipos: asignar tal cual
+                appState[clave] = datos;
+            }
+            huboCambios = true;
+        });
+
+        // Sincronizar referencia única
+        window.appState = appState;
+
+        if (huboCambios) {
+            // Persistir en localStorage SIN re-disparar subida (evita bucle)
+            try {
+                const serializable = JSON.parse(JSON.stringify(appState));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+            } catch (e) {
+                console.warn('[SGI] No se pudo persistir tras cargar de Supabase:', e);
+            }
+
+            // Si el DOM ya está listo, refrescar la UI
+            if (document.readyState !== 'loading' && typeof window.renderAll === 'function') {
+                try { window.renderAll(); }
+                catch (e) { console.warn('[SGI] renderAll tras carga Supabase:', e); }
+            }
         }
-    } catch (e) { console.warn('[SGI] Carga Supabase falló:', e); }
+    } catch (e) {
+        console.warn('[SGI] Carga Supabase falló:', e);
+    }
 }
 
 // ==================== HELPER CENTRALIZADO: ¿ES ADMINISTRADOR? ====================
@@ -583,6 +724,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 1) Estado / Sesión / Supabase
         cargarEstadoInicial();
+        window.appState = appState; // referencia única garantizada
         cargarUsuarioActivo();
         initSidebar();
         try { await cargarDesdeSupabase(); } catch (e) { console.warn('Supabase no disponible', e); }
