@@ -299,6 +299,12 @@
             IMPORTANTE: Los botones del sidebar usan id="btn-tab-<nombre>"
             y data-tab="<nombre>". Las <section> de contenido usan
             id="tab-<nombre>". Así NO hay colisión de IDs.
+
+            En esta versión se ha UNIFICADO la entrada "Magwell Fresados" +
+            "Accesorios Tácticos" en una sola entrada "Accesorios / Fresados"
+            que abre la pestaña unificada #tab-fresados. Dentro de la pestaña,
+            el selector #subTabsMagwell permite alternar entre Magwell,
+            Tacos y Otros Accesorios sin duplicar botones en el menú.
         -->
         <nav class="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
             <button onclick="switchTab('ventas')" id="btn-tab-ventas" data-tab="ventas" data-tooltip="Ventas" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
@@ -327,12 +333,14 @@
                 <span class="sidebar-icon text-lg shrink-0">📦</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Kits</span><span class="sidebar-tooltip">Kits</span>
             </button>
             <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
-            <button onclick="switchTab('fresados')" id="btn-tab-fresados" data-tab="fresados" data-tooltip="Magwell Fresados" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-                <span class="sidebar-icon text-lg shrink-0">🔫</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Magwell Fresados</span><span class="sidebar-tooltip">Magwell Fresados</span>
+
+            <!-- ENTRADA ÚNICA UNIFICADA: Accesorios / Fresados (Magwell + Tacos + Otros) -->
+            <button onclick="switchTab('fresados')" id="btn-tab-fresados" data-tab="fresados" data-tooltip="Accesorios / Fresados" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <span class="sidebar-icon text-lg shrink-0">🔫</span>
+                <span class="sidebar-text text-sm font-medium whitespace-nowrap flex-1 text-left">Accesorios / Fresados</span>
+                <span class="sidebar-tooltip">Accesorios / Fresados (Magwell · Tacos · Otros)</span>
             </button>
-            <button onclick="abrirTacosUnificada()" id="btn-tab-tacos" data-tab="tacos" data-tooltip="Accesorios Tácticos" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-                <span class="sidebar-icon text-lg shrink-0">⚔️</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Accesorios Tácticos</span><span class="sidebar-tooltip">Accesorios Tácticos</span>
-            </button>
+
             <div class="sidebar-divider border-t border-slate-700 my-2 mx-2"></div>
             <button onclick="switchTab('proyectos')" id="btn-tab-proyectos" data-tab="proyectos" data-tooltip="Proyectos" class="sidebar-btn tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
                 <span class="sidebar-icon text-lg shrink-0">🚀</span><span class="sidebar-text text-sm font-medium whitespace-nowrap">Proyectos</span><span class="sidebar-tooltip">Proyectos</span>
@@ -516,7 +524,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB: BODEGA (SIN Piezas Fabricadas) ==================== -->
+            <!-- ==================== TAB: BODEGA ==================== -->
             <section id="tab-bodega" class="tab-content h-full flex flex-col hidden bg-white">
                 <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
                     <h2 class="text-lg font-bold text-slate-800">📦 Gestión de Bodega</h2>
@@ -526,7 +534,6 @@
                 </div>
                 <div class="flex-1 overflow-y-auto p-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="bodegaContainer"></div>
-                    <!-- ⚠️ #piezasFabricadasContainer eliminado (requerimiento) -->
                     <div class="mt-6">
                         <h3 class="font-semibold text-slate-700 mb-3">🛒 Carrito de Compras (por Proveedor)</h3>
                         <div id="carritoComprasContainer"></div>
@@ -560,9 +567,10 @@
                         <table class="min-w-full divide-y divide-slate-200">
                             <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider text-left">
                                 <tr>
-                                    <th class="px-4 py-3">No.</th><th class="px-4 py-3">Tipo</th>
-                                    <th class="px-4 py-3">Detalle</th><th class="px-4 py-3">Costo</th>
-                                    <th class="px-4 py-3">Stock</th><th class="px-4 py-3 text-center">Vincular a Venta</th>
+                                    <th class="px-4 py-3">No.</th><th class="px-4 py-3">Código</th>
+                                    <th class="px-4 py-3">Tipo</th><th class="px-4 py-3">Detalle</th>
+                                    <th class="px-4 py-3">Costo</th><th class="px-4 py-3">Stock</th>
+                                    <th class="px-4 py-3 text-center">Vincular a Venta</th>
                                     <th class="px-4 py-3 text-center">Acciones</th>
                                 </tr>
                             </thead>
@@ -598,17 +606,22 @@
             </section>
 
             <!-- ============================================================
-                 TAB UNIFICADA: MAGWELL / TACOS / OTROS ACCESORIOS
+                 TAB UNIFICADA: ACCESORIOS TÁCTICOS / MAGWELL / OTROS
                  - Selector superior #subTabsMagwell (Magwell | Tacos | Otros)
                  - Contenedor único #armasListContainer
                  - El módulo magwell-fresados-tacos.js controla la sub-pestaña
                  ============================================================ -->
             <section id="tab-fresados" class="tab-content h-full flex flex-col hidden bg-slate-50">
                 <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
-                    <h2 class="text-lg font-bold text-slate-800">🔫 Magwell / Tacos / Otros Accesorios</h2>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">🔫 Accesorios Tácticos / Magwell / Otros</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Usa las sub-pestañas para alternar entre Magwell, Tacos y Otros Accesorios.</p>
+                    </div>
                     <div class="flex gap-2">
                         <button onclick="openDesignModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">+ Nuevo Diseño Global</button>
-                        <button onclick="openArmaModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">+ Agregar Arma</button>
+                        <button onclick="openArmaModal()" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> + Agregar
+                        </button>
                     </div>
                 </div>
                 <div class="flex-1 overflow-y-auto p-4 md:p-6">
@@ -717,7 +730,9 @@
          - Restaurar copia
          - Escape para cerrar modales
          - cambiarUsuario
-         - abrirTacosUnificada (delega a switchTab + cambiarSubpestanaFresados)
+         - abrirTacosUnificada (alias de compatibilidad: abre #tab-fresados
+           y delega a cambiarSubpestanaFresados('tacos') si está disponible;
+           se mantiene por si algún código externo aún la invoca)
          ================================================================ -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -756,11 +771,10 @@
         window.cambiarUsuario = cambiarUsuario;
 
         /**
-         * Abre la pestaña unificada en la sub-pestaña "Tacos".
-         * - Si el módulo magwell-fresados-tacos.js ya está cargado,
-         *   delega en su función cambiarSubpestanaFresados('tacos').
-         * - Si no, fuerza el render por switchTab('fresados') y luego
-         *   activa la sub-pestaña apenas esté disponible.
+         * Compatibilidad: alguna parte del código (o accesos directos externos)
+         * puede seguir invocando abrirTacosUnificada(). Como ahora la entrada
+         * del menú es ÚNICA ("Accesorios / Fresados"), esta función simplemente
+         * abre #tab-fresados y activa la sub-pestaña "Tacos".
          */
         function abrirTacosUnificada() {
             if (typeof window.switchTab === 'function') {
@@ -770,7 +784,6 @@
                 try { window.cambiarSubpestanaFresados('tacos'); }
                 catch (e) { console.warn('[abrirTacosUnificada] cambiarSubpestanaFresados:', e); }
             } else {
-                // Fallback: reintentar en el próximo tick por si el módulo aún no cargó
                 setTimeout(function () {
                     if (typeof window.cambiarSubpestanaFresados === 'function') {
                         try { window.cambiarSubpestanaFresados('tacos'); }

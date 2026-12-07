@@ -1,7 +1,10 @@
 /* ============================================================
    MÓDULO VENTAS - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/ventas.js
-   v1.0 - Extraído de sgi.js v5.2
+   v2.0 - Extraído de sgi.js v5.2
+          + nuevos estados de diseño/CAM
+          + selector de producto desde appState.stock
+          + referencia stockId / codigoProducto / stockDisponible por ítem
 
    Responsabilidades:
    - Selección de división de venta (Sol Accesorios, Sol System, etc.)
@@ -12,6 +15,8 @@
    - Notificaciones WhatsApp (ítem y resumen)
    - Estados por ítem, número de guía, restaurar, eliminar
    - Vínculo con tareas diarias (delegando en sendToDailyTasks del núcleo)
+   - Selector de producto desde Stock + autorrelleno estandarizado
+   - Estado automático cuando el producto de Stock tiene stock === 0
 
    REGLAS DE COEXISTENCIA CON sgi.js:
    - NO redeclara appState, showToast, showModal, closeModal,
@@ -29,9 +34,24 @@
     'use strict';
 
     // ==================== FALLBACKS LOCALES ====================
-    // Valores usados SOLO si sgi.js aún no cargó o no definió el global.
     var _divisionFallback = 'Sol Accesorios';
     var _mostrarArchivadasFallback = false;
+
+    // ==================== ESTADOS EXTENDIDOS (SOLO VENTAS) ====================
+    /**
+     * Estados base del núcleo + estados nuevos solicitados. Se conservan
+     * TODOS los estados existentes para no romper datos previos.
+     *
+     * Los estados nuevos ('en cola para diseño', 'en diseño',
+     * 'estableciendo las estrategias de corte (CAM)') se agregan a
+     * ambas listas (Sol Accesorios y Fabricación/Otros) para que estén
+     * disponibles en cualquier división.
+     */
+    var ESTADOS_NUEVOS = [
+        'en cola para diseño',
+        'en diseño',
+        'estableciendo las estrategias de corte (CAM)'
+    ];
 
     // ==================== HELPERS DEFENSIVOS ====================
 
@@ -66,26 +86,17 @@
     function _getState() {
         if (typeof window.appState === 'object' && window.appState !== null) {
             if (!Array.isArray(window.appState.ventas)) window.appState.ventas = [];
+            if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
             return window.appState;
         }
-        // Fallback mínimo (no debería ocurrir si sgi.js cargó antes)
         console.warn('[ventas] appState no disponible; usando objeto temporal.');
         if (!window.appState) window.appState = {};
         if (!Array.isArray(window.appState.ventas)) window.appState.ventas = [];
+        if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
         if (!Array.isArray(window.appState.tareas)) window.appState.tareas = [];
         return window.appState;
     }
 
-    /**
-     * GETTER/SETTER defensivo de `divisionActiva`.
-     * sgi.js la declara con `let divisionActiva`. Como `let` NO crea
-     * propiedad en window, sgi.js la re-expone vía
-     *   window.seleccionarDivision(...)  (que sí sincroniza appState)
-     * y también actualiza `window.appState.divisionActiva`.
-     * Leemos el valor desde appState para no romper.
-     * Cuando sgi.js carga, su `let` es la fuente real, pero para este
-     * módulo usamos appState.divisionActiva (fuente persistida).
-     */
     function getDivisionActiva() {
         var state = _getState();
         if (state && typeof state.divisionActiva === 'string' && state.divisionActiva) {
@@ -98,19 +109,11 @@
         var state = _getState();
         state.divisionActiva = division;
         _divisionFallback = division;
-        // Si sgi.js expone un setter seguro, delegamos para que su `let` se actualice.
         if (typeof window.seleccionarDivision === 'function' && window.seleccionarDivision !== seleccionarDivision) {
             try { window.seleccionarDivision(division); return; } catch (e) { /* ignorar */ }
         }
     }
 
-    /**
-     * GETTER/SETTER defensivo de `mostrarVentasArchivadas`.
-     * sgi.js declara `let mostrarVentasArchivadas`. Como no es global
-     * accesible, mantenemos el estado en este módulo (solo lo usa
-     * toggleVentasArchivadas/renderVentas aquí). Si sgi.js expone
-     * `window.mostrarVentasArchivadas`, lo usamos.
-     */
     function getMostrarArchivadas() {
         if (typeof window.mostrarVentasArchivadas === 'boolean') return window.mostrarVentasArchivadas;
         return _mostrarArchivadasFallback;
@@ -121,22 +124,12 @@
     }
 
     // ==================== DIVISIONES ====================
-    /**
-     * Selecciona la división activa y re-renderiza ventas.
-     * NOTA: sgi.js ya tiene `seleccionarDivision` que hace lo mismo y
-     * también sincroniza su `let` interno + localStorage. Este módulo
-     * la delega para no duplicar. Si por alguna razón no existe (por
-     * orden de carga), se registra aquí como fallback.
-     */
     function seleccionarDivision(division) {
-        // Delegar al núcleo si existe (evita divergencia con `let`)
         if (typeof window.seleccionarDivision === 'function' && window.seleccionarDivision !== seleccionarDivision) {
             window.seleccionarDivision(division);
-            // Refuerzo: re-render por si el núcleo no lo hace tras cambiar
             renderVentas();
             return;
         }
-        // Fallback (raro): mantener aquí
         setDivisionActiva(division);
         try { localStorage.setItem('sgi_divisionActiva', division); } catch (e) {}
         var btns = document.querySelectorAll('.division-btn');
@@ -153,8 +146,12 @@
         return venta.items.every(function (i) { return i && i.estado === 'entregado'; });
     }
 
+    /**
+     * Devuelve la lista de estados para la división activa, INCLUYENDO
+     * siempre los estados nuevos de diseño/CAM (sin duplicados).
+     */
     function obtenerEstadosVenta() {
-        var estados = getDivisionActiva() === 'Sol Accesorios'
+        var base = getDivisionActiva() === 'Sol Accesorios'
             ? (window.ESTADOS_SOL_ACCESORIOS || [
                 'en cola para fresado',
                 'en preparacion para fresado',
@@ -173,7 +170,12 @@
                 'entregado',
                 'cancelado'
               ]);
-        return estados;
+        // Unir con los estados nuevos (sin duplicar)
+        var out = base.slice();
+        ESTADOS_NUEVOS.forEach(function (e) {
+            if (out.indexOf(e) < 0) out.push(e);
+        });
+        return out;
     }
 
     // ==================== VENTAS - RENDER PRINCIPAL ====================
@@ -207,10 +209,20 @@
                 }, 0);
 
                 var itemsHtml = (v.items || []).map(function (item) {
+                    // Construir lista de estados que incluya el estado actual
+                    // del ítem aunque no esté en la lista base (defensa).
+                    var estadosItem = estados.slice();
+                    if (item.estado && estadosItem.indexOf(item.estado) < 0) {
+                        estadosItem.push(item.estado);
+                    }
+                    var codigoBadge = item.codigoProducto
+                        ? '<span class="text-[10px] font-mono text-slate-500 mr-1">Cód. #' + _escape(String(item.codigoProducto)) + '</span>'
+                        : '';
                     return ''
                         + '<div class="text-xs border-b border-slate-100 last:border-b-0 py-1">'
                         +   '<div class="flex justify-between gap-2">'
                         +     '<span class="font-medium text-slate-700 truncate">'
+                        +       codigoBadge
                         +       _escape(item.tipo || 'Producto')
                         +       (item.detalle ? ' - ' + _escape(item.detalle) : '')
                         +       (item.cantidad > 1 ? ' (x' + item.cantidad + ')' : '')
@@ -218,8 +230,8 @@
                         +     '<button onclick="enviarNotificacionItemVenta(\'' + v.id + '\', \'' + item.id + '\', 1)" class="text-whatsapp text-xs">💬</button>'
                         +   '</div>'
                         +   '<select onchange="updateVentaItemEstado(\'' + v.id + '\', \'' + item.id + '\', this.value)" class="text-[10px] border rounded p-0.5 w-full mt-1">'
-                        +     estados.map(function (s) {
-                                    return '<option ' + (item.estado === s ? 'selected' : '') + ' value="' + s + '">' + s + '</option>';
+                        +     estadosItem.map(function (s) {
+                                    return '<option ' + (item.estado === s ? 'selected' : '') + ' value="' + _escape(s) + '">' + _escape(s) + '</option>';
                               }).join('')
                         +   '</select>'
                         + '</div>';
@@ -383,7 +395,6 @@
     }
 
     function eliminarVenta(id) {
-        // Reutilizamos confirmDelete del núcleo si existe
         if (typeof window.confirmDelete === 'function') {
             window.confirmDelete('¿Eliminar esta venta?', "eliminarVentaConfirm('" + id + "')");
             return;
@@ -444,7 +455,129 @@
         }
     }
 
+    // ==================== SELECTOR DE PRODUCTOS DESDE STOCK ====================
+    /**
+     * Construye el HTML de opciones del <select> de productos de stock.
+     * Formato de etiqueta:
+     *   "Cód. #N — TIPO — VARIANTE/DETALLE (stock: X | Q costo)"
+     * Si el producto no tiene código, se omite "Cód. #N — ".
+     */
+    function _opcionesStockHtml(selectedId) {
+        var state = _getState();
+        var stock = state.stock || [];
+        var out = '<option value="">— Manual (llenar campos) —</option>';
+        stock.forEach(function (s) {
+            if (!s || typeof s !== 'object') return;
+            var partes = [];
+            if (s.codigo !== undefined) partes.push('Cód. #' + s.codigo);
+            if (s.tipo) partes.push(s.tipo);
+            var varianteDetalle = s.variante || s.detalle || '';
+            if (varianteDetalle) partes.push(varianteDetalle);
+            var etiqueta = partes.join(' — ');
+            var extra = [];
+            if (s.stock !== undefined) extra.push('stock: ' + Number(s.stock || 0));
+            if (s.costo !== undefined) extra.push('Q ' + _formatNumber(s.costo || 0));
+            if (extra.length) etiqueta += ' (' + extra.join(' | ') + ')';
+            var selected = (selectedId && String(selectedId) === String(s.id)) ? ' selected' : '';
+            out += '<option value="' + _escape(s.id) + '"' + selected + '>' + _escape(etiqueta) + '</option>';
+        });
+        return out;
+    }
+
+    /**
+     * Deriva el estado inicial del ítem cuando el producto de stock tiene
+     * stock === 0, según su estadoAccesorio.
+     */
+    function _estadoAutomaticoDesdeStock(stockItem) {
+        if (!stockItem) return null;
+        var stockDisp = Number(stockItem.stock || 0);
+        if (stockDisp !== 0) return null; // Solo aplica cuando stock === 0
+        var ea = String(stockItem.estadoAccesorio || '').trim();
+        if (ea === 'Listo') return 'en cola para fresado';
+        if (ea === 'Diseño') return 'en cola para diseño';
+        if (ea === 'CAM') return 'estableciendo las estrategias de corte (CAM)';
+        // Sin estadoAccesorio definido: usar el primer estado disponible de la división
+        return obtenerEstadosVenta()[0];
+    }
+
+    /**
+     * Deriva el "detalle" estándar combinando variante y detalle del stock.
+     */
+    function _detalleEstandarDesdeStock(stockItem) {
+        if (!stockItem) return '';
+        var variante = (stockItem.variante || '').trim();
+        var detalle = (stockItem.detalle || '').trim();
+        if (variante && detalle) {
+            // Evitar duplicar si detalle ya incluye la variante al final
+            if (detalle.indexOf(variante) >= 0) return detalle;
+            return detalle + ' — ' + variante;
+        }
+        return detalle || variante;
+    }
+
+    /**
+     * Rellena los campos de la fila al seleccionar un producto de stock.
+     * Se invoca vía onchange del <select class="item-stock-select">.
+     */
+    function onSeleccionarProductoStock(selectEl) {
+        if (!selectEl) return;
+        var row = selectEl.closest('.venta-item-modal-row');
+        if (!row) return;
+        var stockId = selectEl.value;
+        var state = _getState();
+
+        if (!stockId) {
+            // Modo manual: limpiar referencias de stock y dejar campos editables
+            row.dataset.stockId = '';
+            row.dataset.codigoProducto = '';
+            row.dataset.stockDisponible = '';
+            return;
+        }
+
+        var stockItem = (state.stock || []).find(function (s) { return String(s.id) === String(stockId); });
+        if (!stockItem) return;
+
+        var tipoEl = row.querySelector('.item-tipo');
+        var detalleEl = row.querySelector('.item-detalle');
+        var costoEl = row.querySelector('.item-costo');
+        var estadoEl = row.querySelector('.item-estado');
+
+        if (tipoEl) tipoEl.value = stockItem.tipo || '';
+        if (detalleEl) detalleEl.value = _detalleEstandarDesdeStock(stockItem);
+        if (costoEl) costoEl.value = Number(stockItem.costo || 0);
+
+        // Estado automático si stock === 0
+        var estadoAuto = _estadoAutomaticoDesdeStock(stockItem);
+        if (estadoEl && estadoAuto) {
+            // Asegurar que la opción exista en el select
+            var existe = false;
+            for (var i = 0; i < estadoEl.options.length; i++) {
+                if (estadoEl.options[i].value === estadoAuto) { existe = true; break; }
+            }
+            if (!existe) {
+                var opt = document.createElement('option');
+                opt.value = estadoAuto;
+                opt.textContent = estadoAuto;
+                estadoEl.appendChild(opt);
+            }
+            estadoEl.value = estadoAuto;
+        }
+
+        // Guardar referencias en data-* de la fila
+        row.dataset.stockId = stockItem.id || '';
+        row.dataset.codigoProducto = (stockItem.codigo !== undefined && stockItem.codigo !== null)
+            ? String(stockItem.codigo)
+            : '';
+        row.dataset.stockDisponible = String(Number(stockItem.stock || 0));
+    }
+
     // ==================== MODAL DE VENTA ====================
+    /**
+     * Construye una fila de ítem del modal. Incluye:
+     *  - Selector de producto desde Stock (opcional, "Manual" por defecto)
+     *  - Campos estándar: tipo, detalle, cantidad, costo, estado
+     *  - data-* con stockId, codigoProducto, stockDisponible
+     */
     function ventaItemRowHtml(item, idx) {
         item = item || null;
         idx = (typeof idx === 'number') ? idx : 0;
@@ -452,20 +585,45 @@
         var estados = obtenerEstadosVenta();
         var estado = (item && item.estado && estados.indexOf(item.estado) >= 0) ? item.estado : estados[0];
 
+        // Si el ítem guardado no tenía el estado actual en la lista base,
+        // lo añadimos para que el select lo muestre seleccionado.
+        var estadosOpts = estados.slice();
+        if (item && item.estado && estadosOpts.indexOf(item.estado) < 0) {
+            estadosOpts.push(item.estado);
+        }
+
+        var stockIdSel = (item && item.stockId) ? item.stockId : '';
+        var codigoProd = (item && item.codigoProducto !== undefined && item.codigoProducto !== null)
+            ? String(item.codigoProducto)
+            : '';
+        var stockDisp = (item && item.stockDisponible !== undefined && item.stockDisponible !== null)
+            ? String(item.stockDisponible)
+            : '';
+
         return ''
-            + '<div class="venta-item-modal-row border border-slate-200 rounded-lg p-3 bg-slate-50" data-item-id="' + itemId + '">'
+            + '<div class="venta-item-modal-row border border-slate-200 rounded-lg p-3 bg-slate-50" '
+            +      'data-item-id="' + itemId + '" '
+            +      'data-stock-id="' + _escape(stockIdSel) + '" '
+            +      'data-codigo-producto="' + _escape(codigoProd) + '" '
+            +      'data-stock-disponible="' + _escape(stockDisp) + '">'
             +   '<div class="flex justify-between items-center mb-2">'
             +     '<span class="text-xs font-semibold text-slate-500">Producto #<span class="item-num">' + (idx + 1) + '</span></span>'
             +     '<button type="button" onclick="removeVentaItemRow(this)" class="text-red-400 hover:text-red-600 text-xs">🗑️ Quitar</button>'
             +   '</div>'
+            +   '<div class="mb-2">'
+            +     '<label class="block text-[11px] font-semibold text-slate-500 mb-1">Seleccionar de Stock (opcional)</label>'
+            +     '<select class="item-stock-select w-full border rounded p-2 text-sm" onchange="onSeleccionarProductoStock(this)">'
+            +       _opcionesStockHtml(stockIdSel)
+            +     '</select>'
+            +   '</div>'
             +   '<div class="grid grid-cols-2 gap-2">'
-            +     '<input type="text" class="item-tipo w-full border rounded p-2 text-sm" placeholder="Tipo (ej: Cargador)" value="' + _escape(item && item.tipo || '') + '" required>'
-            +     '<input type="text" class="item-detalle w-full border rounded p-2 text-sm" placeholder="Detalle" value="' + _escape(item && item.detalle || '') + '">'
+            +     '<input type="text" class="item-tipo w-full border rounded p-2 text-sm" placeholder="Tipo (ej: Glock Gen 4)" value="' + _escape(item && item.tipo || '') + '" required>'
+            +     '<input type="text" class="item-detalle w-full border rounded p-2 text-sm" placeholder="Detalle (ej: Standard 9mm/.40 Embudo)" value="' + _escape(item && item.detalle || '') + '">'
             +     '<input type="number" class="item-cantidad w-full border rounded p-2 text-sm" placeholder="Cantidad" step="1" min="1" value="' + (item && item.cantidad || 1) + '" required>'
             +     '<input type="number" class="item-costo w-full border rounded p-2 text-sm" placeholder="Costo unitario" step="0.01" min="0" value="' + _escape(item && item.costo !== undefined ? item.costo : '') + '" required>'
             +     '<select class="item-estado w-full border rounded p-2 text-sm col-span-2">'
-            +       estados.map(function (s) {
-                        return '<option ' + (estado === s ? 'selected' : '') + ' value="' + s + '">' + s + '</option>';
+            +       estadosOpts.map(function (s) {
+                        return '<option ' + (estado === s ? 'selected' : '') + ' value="' + _escape(s) + '">' + _escape(s) + '</option>';
                     }).join('')
             +     '</select>'
             +   '</div>'
@@ -486,6 +644,11 @@
         if (row) row.remove();
     }
 
+    /**
+     * Lee todos los ítems del modal actual, preservando:
+     *  - stockId, codigoProducto, stockDisponible
+     *  - estado independiente por ítem
+     */
     function leerItemsDelModal() {
         var container = document.getElementById('ventaItemsContainer');
         if (!container) return [];
@@ -499,13 +662,30 @@
             var cantEl = row.querySelector('.item-cantidad');
             var costoEl = row.querySelector('.item-costo');
             var estadoEl = row.querySelector('.item-estado');
+
+            var stockId = row.dataset.stockId || '';
+            var codigoProductoRaw = row.dataset.codigoProducto || '';
+            var codigoProducto = (codigoProductoRaw !== '')
+                ? parseInt(codigoProductoRaw, 10)
+                : null;
+            if (!isFinite(codigoProducto)) codigoProducto = null;
+
+            var stockDisponibleRaw = row.dataset.stockDisponible || '';
+            var stockDisponible = (stockDisponibleRaw !== '')
+                ? Number(stockDisponibleRaw)
+                : null;
+            if (!isFinite(stockDisponible)) stockDisponible = null;
+
             items.push({
                 id: row.dataset.itemId || _generarId('itm'),
                 tipo: tipo,
                 detalle: detalleEl ? detalleEl.value.trim() : '',
                 cantidad: cantEl ? (parseInt(cantEl.value, 10) || 1) : 1,
                 costo: costoEl ? (parseFloat(costoEl.value) || 0) : 0,
-                estado: estadoEl ? estadoEl.value : obtenerEstadosVenta()[0]
+                estado: estadoEl ? estadoEl.value : obtenerEstadosVenta()[0],
+                stockId: stockId || null,
+                codigoProducto: codigoProducto,
+                stockDisponible: stockDisponible
             });
         });
         return items;
@@ -686,9 +866,6 @@
     }
 
     // ==================== EXPOSICIÓN GLOBAL ====================
-    // Solo exponemos si NO existen ya en window (para no pisar sgi.js
-    // si se carga en orden inverso). Si sgi.js ya definió sus propias
-    // versiones idénticas, se mantienen las del núcleo.
     var exports = {
         seleccionarDivision: seleccionarDivision,
         renderVentas: renderVentas,
@@ -710,7 +887,9 @@
         editarVenta: editarVenta,
         saveVentaEdit: saveVentaEdit,
         openSeleccionarClienteModal: openSeleccionarClienteModal,
-        preseleccionarCliente: preseleccionarCliente
+        preseleccionarCliente: preseleccionarCliente,
+        // Selector de stock
+        onSeleccionarProductoStock: onSeleccionarProductoStock
     };
     Object.keys(exports).forEach(function (k) {
         if (typeof window[k] !== 'function') {
@@ -719,11 +898,6 @@
     });
 
     // ==================== INICIALIZACIÓN DEFENSIVA ====================
-    /**
-     * Si al cargar ventas.js el DOM ya está listo y la pestaña de ventas
-     * está visible (o sgi.js aún no ha corrido), hacemos un render inicial
-     * para no dejar #ventasTableBody vacío.
-     */
     function _bootstrap() {
         try {
             var tabVentas = document.getElementById('tab-ventas');
@@ -740,5 +914,5 @@
         _bootstrap();
     }
 
-    console.log('[ventas.js] Módulo Ventas cargado correctamente.');
+    console.log('[ventas.js] Módulo Ventas v2.0 cargado correctamente.');
 })();

@@ -1,14 +1,21 @@
 /* ============================================================
    MÓDULO STOCK - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/stock.js
-   v1.0 - Extraído de sgi.js v5.2
+   v2.0 - Extraído de sgi.js v5.2 + código correlativo único
 
    Responsabilidades:
    - Render de la tabla de accesorios en stock (con vínculo a venta
      preservado tal cual: campo `ventaId`).
    - Crear / editar / eliminar accesorio de stock (tipo, detalle,
-     costo, stock). Si el registro ya tenía `ventaId` u otros campos
-     extras, se preservan al editar.
+     variante, costo, stock). Si el registro ya tenía `ventaId` u otros
+     campos extras, se preservan al editar.
+   - Asignación de `codigo` correlativo único persistido en
+     `appState.ultimoCodigoProducto` (se inicializa según el máximo
+     existente en stock / armas / tacos / otrosAccesorios + 1,
+     empezando en 1). Visible en la tabla como "Cód. #N".
+   - Permite editar manualmente `codigo` en openStockModal, validando
+     que no se repita con otro registro de stock ni con ítems de
+     tarjetas (armas / tacos / otrosAccesorios).
 
    REGLAS DE COEXISTENCIA CON sgi.js:
    - NO redeclara appState, showToast, showModal, closeModal,
@@ -79,6 +86,77 @@
         return window.appState;
     }
 
+    // ==================== CONTADOR CORRELATIVO ÚNICO ====================
+    /**
+     * Calcula el mayor código existente en stock + armas + tacos +
+     * otrosAccesorios y devuelve (mayor + 1), mínimo 1.
+     */
+    function _calcularSiguienteCodigoDesde(state) {
+        var maxCodigo = 0;
+        function considerar(val) {
+            var n = parseInt(val, 10);
+            if (isFinite(n) && n > maxCodigo) maxCodigo = n;
+        }
+        (state.stock || []).forEach(function (s) { if (s && s.codigo !== undefined) considerar(s.codigo); });
+        ['armas', 'tacos', 'otrosAccesorios'].forEach(function (grupo) {
+            (state[grupo] || []).forEach(function (t) {
+                if (!t || !Array.isArray(t.items)) return;
+                t.items.forEach(function (it) { if (it && it.codigo !== undefined) considerar(it.codigo); });
+            });
+        });
+        return maxCodigo + 1;
+    }
+
+    /**
+     * Asegura que state.ultimoCodigoProducto exista y sea >= siguiente calculado.
+     */
+    function _asegurarContador(state) {
+        var minimo = _calcularSiguienteCodigoDesde(state);
+        var actual = parseInt(state.ultimoCodigoProducto, 10);
+        if (!isFinite(actual) || actual < minimo) {
+            state.ultimoCodigoProducto = minimo;
+        }
+        return state;
+    }
+
+    /**
+     * Reserva y devuelve el siguiente código correlativo único.
+     */
+    function _siguienteCodigo(state) {
+        _asegurarContador(state);
+        var codigo = parseInt(state.ultimoCodigoProducto, 10) || 1;
+        state.ultimoCodigoProducto = codigo + 1;
+        return codigo;
+    }
+
+    /**
+     * Devuelve true si el código ya está en uso (en stock o en items de
+     * armas / tacos / otrosAccesorios), excluyendo opcionalmente un id
+     * de stock (para permitir conservar el propio código al editar).
+     */
+    function _codigoEnUso(state, codigo, excluirStockId) {
+        if (codigo === undefined || codigo === null) return false;
+        var cod = parseInt(codigo, 10);
+        if (!isFinite(cod)) return false;
+
+        var enStock = (state.stock || []).some(function (s) {
+            if (!s) return false;
+            if (excluirStockId && String(s.id) === String(excluirStockId)) return false;
+            return s.codigo !== undefined && parseInt(s.codigo, 10) === cod;
+        });
+        if (enStock) return true;
+
+        var enTarjetas = ['armas', 'tacos', 'otrosAccesorios'].some(function (grupo) {
+            return (state[grupo] || []).some(function (t) {
+                if (!t || !Array.isArray(t.items)) return false;
+                return t.items.some(function (it) {
+                    return it && it.codigo !== undefined && parseInt(it.codigo, 10) === cod;
+                });
+            });
+        });
+        return enTarjetas;
+    }
+
     // ==================== RENDER STOCK ====================
     function renderStock() {
         var tbody = document.getElementById('stockTableBody');
@@ -88,7 +166,7 @@
         var lista = state.stock || [];
 
         if (!lista.length) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-slate-400">Sin accesorios en stock</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">Sin accesorios en stock</td></tr>';
             return;
         }
 
@@ -97,11 +175,21 @@
             var ventaRef = s.ventaId
                 ? '<span class="text-xs font-mono">#' + _escape(String(s.ventaId).slice(-4)) + '</span>'
                 : '<span class="text-slate-400">-</span>';
+            var codigoTxt = (s.codigo !== undefined)
+                ? '<span class="inline-block text-[11px] font-mono bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">Cód. #' + _escape(String(s.codigo)) + '</span>'
+                : '<span class="text-slate-400">-</span>';
+            var varianteTxt = s.variante
+                ? '<div class="text-[11px] text-slate-500">' + _escape(s.variante) + '</div>'
+                : '';
+            var estadoTxt = s.estadoAccesorio
+                ? '<div class="text-[11px] text-slate-500">Estado: ' + _escape(s.estadoAccesorio) + '</div>'
+                : '';
             return ''
                 + '<tr>'
                 +   '<td class="px-4 py-3 text-xs text-slate-500">#' + (i + 1) + '</td>'
+                +   '<td class="px-4 py-3">' + codigoTxt + '</td>'
                 +   '<td class="px-4 py-3">' + _escape(s.tipo || '') + '</td>'
-                +   '<td class="px-4 py-3">' + _escape(s.detalle || '') + '</td>'
+                +   '<td class="px-4 py-3">' + _escape(s.detalle || '') + varianteTxt + estadoTxt + '</td>'
                 +   '<td class="px-4 py-3">Q ' + _formatNumber(s.costo || 0) + '</td>'
                 +   '<td class="px-4 py-3">' + Number(s.stock || 0) + '</td>'
                 +   '<td class="px-4 py-3 text-center">' + ventaRef + '</td>'
@@ -120,12 +208,27 @@
             ? (state.stock || []).find(function (x) { return String(x.id) === String(id); })
             : null;
 
+        // Código sugerido para nuevos registros (previsualización del siguiente
+        // correlativo sin reservarlo todavía; solo se reserva al guardar).
+        _asegurarContador(state);
+        var codigoSugerido = s && s.codigo !== undefined
+            ? s.codigo
+            : (parseInt(state.ultimoCodigoProducto, 10) || 1);
+
+        var grupoKeyTxt = (s && s.grupoKey) ? _escape(s.grupoKey) : '';
+        var tarjetaIdTxt = (s && s.tarjetaId) ? _escape(s.tarjetaId) : '';
+        var itemIdTxt = (s && s.itemId) ? _escape(s.itemId) : '';
+
         _showModal(''
-            + '<form onsubmit="guardarStock(event, \'' + (id || '') + '\')" class="p-5">'
+            + '<form onsubmit="guardarStock(event, \'' + (id || '') + '\')" class="p-5 max-h-[90vh] overflow-y-auto">'
             +   '<h3 class="text-lg font-bold mb-4">' + (id ? '✏️ Editar' : '➕ Nuevo') + ' Accesorio</h3>'
             +   '<div class="space-y-3">'
-            +     '<input type="text" name="tipo" required placeholder="Tipo" value="' + _escape(s && s.tipo || '') + '" class="w-full border rounded p-2 text-sm">'
-            +     '<input type="text" name="detalle" placeholder="Detalle" value="' + _escape(s && s.detalle || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<label class="block text-xs font-semibold text-slate-600 mb-1" for="stock-codigo">Código</label>'
+            +     '<input id="stock-codigo" type="number" name="codigo" min="1" step="1" value="' + _escape(String(codigoSugerido)) + '" class="w-full border rounded p-2 text-sm font-mono">'
+            +     '<p class="text-[11px] text-slate-500 -mt-1">Se sugiere el siguiente correlativo. Puedes ajustarlo; no se permiten duplicados.</p>'
+            +     '<input type="text" name="tipo" required placeholder="Tipo (ej. Glock Gen 4)" value="' + _escape(s && s.tipo || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<input type="text" name="detalle" placeholder="Detalle (ej. Standard 9mm/.40 Embudo)" value="' + _escape(s && s.detalle || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<input type="text" name="variante" placeholder="Variante (opcional)" value="' + _escape(s && s.variante || '') + '" class="w-full border rounded p-2 text-sm">'
             +     '<input type="number" name="costo" placeholder="Costo" step="0.01" min="0" value="' + (s && s.costo !== undefined ? s.costo : 0) + '" class="w-full border rounded p-2 text-sm">'
             +     '<input type="number" name="stock" placeholder="Stock" step="any" min="0" value="' + (s && s.stock !== undefined ? s.stock : 0) + '" class="w-full border rounded p-2 text-sm">'
             +   '</div>'
@@ -135,6 +238,19 @@
             +   '</div>'
             + '</form>'
         );
+
+        // Metadatos de vínculo (no editables, se conservan al guardar).
+        // Se guardan como atributos data-* en el propio form para no añadir
+        // campos visibles ni romper el diseño.
+        var formEl = document.querySelector('#modalContent form');
+        if (formEl) {
+            formEl.setAttribute('data-grupo-key', grupoKeyTxt);
+            formEl.setAttribute('data-tarjeta-id', tarjetaIdTxt);
+            formEl.setAttribute('data-item-id', itemIdTxt);
+            if (s && s.ventaId !== undefined) {
+                formEl.setAttribute('data-venta-id', String(s.ventaId || ''));
+            }
+        }
     }
 
     // ==================== GUARDAR ACCESORIO ====================
@@ -143,8 +259,12 @@
      * Se expone también `window.saveStock` (solo si no existe) para
      * compatibilidad con HTML/JS previos que usen `onsubmit="saveStock(...)"`.
      *
-     * Preserva campos extras (por ejemplo `ventaId`, `stockVinculado`)
-     * al editar un accesorio existente: solo actualiza tipo/detalle/costo/stock.
+     * Preserva campos extras (por ejemplo `ventaId`, `stockVinculado`,
+     * `variante`, `estadoAccesorio`, `grupoKey`, `tarjetaId`, `itemId`)
+     * al editar un accesorio existente.
+     *
+     * Asigna `codigo` correlativo único al crear, o conserva el existente
+     * al editar. Valida que no se repita.
      */
     function guardarStock(e, id) {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -155,40 +275,93 @@
 
         var data = Object.fromEntries(new FormData(form).entries());
 
-        var payload = {
-            tipo: (data.tipo || '').trim(),
-            detalle: (data.detalle || '').trim(),
-            costo: parseFloat(data.costo) || 0,
-            stock: parseFloat(data.stock) || 0
-        };
+        var tipo = (data.tipo || '').trim();
+        var detalle = (data.detalle || '').trim();
+        var variante = (data.variante || '').trim();
+        var costo = parseFloat(data.costo) || 0;
+        var stock = parseFloat(data.stock) || 0;
+        var codigoRaw = data.codigo;
+        var codigoManual = (codigoRaw !== undefined && codigoRaw !== null && String(codigoRaw).trim() !== '')
+            ? parseInt(codigoRaw, 10)
+            : NaN;
 
-        if (!payload.tipo) {
+        if (!tipo) {
             _toast('⚠️ El tipo es obligatorio', 'warning');
             return;
         }
 
+        if (isFinite(codigoManual) && codigoManual < 1) {
+            _toast('⚠️ El código debe ser un entero mayor o igual a 1', 'warning');
+            return;
+        }
+
+        _asegurarContador(state);
+
         if (id) {
+            // -------- EDICIÓN --------
             var s = (state.stock || []).find(function (x) { return String(x.id) === String(id); });
-            if (s) {
-                // Preserva campos extra (ventaId, stockVinculado, createdAt, etc.)
-                s.tipo = payload.tipo;
-                s.detalle = payload.detalle;
-                s.costo = payload.costo;
-                s.stock = payload.stock;
-                s.updatedAt = Date.now();
+            if (!s) {
+                _toast('⚠️ Accesorio no encontrado', 'danger');
+                return;
             }
+
+            // Determinar el código final
+            var codigoFinal;
+            if (isFinite(codigoManual) && codigoManual >= 1) {
+                codigoFinal = codigoManual;
+            } else if (s.codigo !== undefined) {
+                codigoFinal = parseInt(s.codigo, 10);
+            } else {
+                codigoFinal = _siguienteCodigo(state);
+            }
+
+            if (_codigoEnUso(state, codigoFinal, s.id)) {
+                _toast('⚠️ El código #' + codigoFinal + ' ya está en uso', 'warning');
+                return;
+            }
+
+            s.codigo = codigoFinal;
+            s.tipo = tipo;
+            s.detalle = detalle;
+            s.variante = variante;
+            s.costo = costo;
+            s.stock = stock;
+            // Preserva metadatos de vínculo (no editables visualmente, pero
+            // conservados por si existían).
+            // s.ventaId, s.stockVinculado, s.estadoAccesorio, s.grupoKey,
+            // s.tarjetaId, s.itemId se mantienen tal cual estaban.
+            s.updatedAt = Date.now();
         } else {
+            // -------- CREACIÓN --------
+            var codigoNuevo;
+            if (isFinite(codigoManual) && codigoManual >= 1) {
+                if (_codigoEnUso(state, codigoManual, null)) {
+                    _toast('⚠️ El código #' + codigoManual + ' ya está en uso', 'warning');
+                    return;
+                }
+                codigoNuevo = codigoManual;
+                // Avanzar el contador si el manual supera el actual
+                if (codigoNuevo >= state.ultimoCodigoProducto) {
+                    state.ultimoCodigoProducto = codigoNuevo + 1;
+                }
+            } else {
+                codigoNuevo = _siguienteCodigo(state);
+            }
+
             state.stock.push({
                 id: _generarId('stk'),
-                tipo: payload.tipo,
-                detalle: payload.detalle,
-                costo: payload.costo,
-                stock: payload.stock,
+                codigo: codigoNuevo,
+                tipo: tipo,
+                detalle: detalle,
+                variante: variante,
+                costo: costo,
+                stock: stock,
                 ventaId: null,
                 createdAt: Date.now()
             });
         }
 
+        _asegurarContador(state);
         _persistir();
         renderStock();
         _closeModal();
@@ -247,5 +420,5 @@
         _bootstrap();
     }
 
-    console.log('[stock.js] Módulo Stock cargado correctamente.');
+    console.log('[stock.js] Módulo Stock v2.0 cargado correctamente.');
 })();

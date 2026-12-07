@@ -1,43 +1,48 @@
 /* ============================================================
    MÓDULO MAGWELL / FRESADOS + TACOS + OTROS ACCESORIOS
    Archivo: gestion-integral/js/magwell-fresados-tacos.js
-   v1.0 - Extraído/consolidado de sgi.js v5.2
+   v2.0 - Refactor con código correlativo único + sincronización stock
 
    Pestaña unificada con selector superior de 3 sub-pestañas:
      - Magwell / Fresados  (por defecto al entrar por #tab-fresados)
      - Tacos               (por defecto al entrar por #tab-tacos)
      - Otros Accesorios    (nueva sub-pestaña)
 
-   Todas las sub-pestañas comparten la ESTRUCTURA tipo Fresados:
-   - tarjetas/secciones agrupadas por ítem ("arma", "taco", "otro")
-   - cada tarjeta contiene items con badges interactivos
-     (Diseño / CAM / Listo / no aplica)
-   - acciones: agregar, editar, eliminar tarjeta, cambiar estado de item.
+   Novedades v2.0:
+   - Código correlativo único persistido en appState.ultimoCodigoProducto
+     (se inicializa según el mayor código existente en stock/armas/tacos/
+     otrosAccesorios + 1, empezando en 1).
+   - Cada ítem/variante recibe un `codigo` secuencial (1, 2, 3...) visible
+     en la UI y guardado en el ítem.
+   - Sincronización automática con appState.stock por `codigo`/`itemId`:
+     crea/actualiza { codigo, tipo, detalle, costo, stock, variante,
+     grupoKey, tarjetaId, itemId, estadoAccesorio }.
+   - Al cambiar estado del ítem, se actualiza también `estadoAccesorio`
+     en el registro de stock correspondiente.
+   - El modal de creación de tarjeta permite añadir múltiples variantes /
+     ítems iniciales en el mismo formulario (o crear uno por defecto).
 
    REGLAS DE COEXISTENCIA CON sgi.js:
    - NO redeclara appState, showToast, showModal, closeModal,
      saveToLocalStorage, escapeHtml, formatNumber, generarId.
    - NO toca renderAll, switchTab, renderRifas ni renderConfiguracion.
    - Lee DEFINITIONS.fresados / DEFINITIONS.tacos del núcleo si existe.
-   - Al cargar, migra de forma segura appState.tacos y
+   - Al cargar, migra de forma segura appState.tacos, appState.armas y
      appState.otrosAccesorios al formato extendido
-     { id, nombre, descripcion, items: [...] } sin perder datos.
+     { id, nombre, descripcion, items: [{ id, nombre, estado, codigo }] }.
    - Expone aliases de compatibilidad (openArmaModal, openTacoModal,
      openDesignModal, renderFresados, renderTacos) sin pisar los que
-     ya existan en window (permite cargar en cualquier orden).
+     ya existan en window.
    ============================================================ */
 
 (function () {
     'use strict';
 
     // ==================== CONSTANTES LOCALES ====================
-    // Estados compartidos por las 3 sub-pestañas (misma estructura que
-    // DEFINITIONS.fresados / DEFINITIONS.tacos en sgi.js).
     var _ESTADOS_FALLBACK = ['Diseño', 'CAM', 'Listo', 'no aplica'];
 
-    // Sub-pestaña activa (persistida en memoria entre navegaciones de pestaña;
-    // se reinicia según la pestaña padre al entrar por Fresados o por Tacos).
-    var _subpestanaActiva = 'magwell'; // 'magwell' | 'tacos' | 'otros'
+    // Sub-pestaña activa: 'magwell' | 'tacos' | 'otros'
+    var _subpestanaActiva = 'magwell';
 
     // ==================== HELPERS DEFENSIVOS ====================
     function _toast(msg, tipo) {
@@ -87,6 +92,7 @@
             if (!Array.isArray(window.appState.tacos)) window.appState.tacos = [];
             if (!Array.isArray(window.appState.otrosAccesorios)) window.appState.otrosAccesorios = [];
             if (!Array.isArray(window.appState.designs)) window.appState.designs = [];
+            if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
             return window.appState;
         }
         console.warn('[magwell] appState no disponible; usando objeto temporal.');
@@ -95,34 +101,186 @@
         if (!Array.isArray(window.appState.tacos)) window.appState.tacos = [];
         if (!Array.isArray(window.appState.otrosAccesorios)) window.appState.otrosAccesorios = [];
         if (!Array.isArray(window.appState.designs)) window.appState.designs = [];
+        if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
         return window.appState;
+    }
+
+    // ==================== CONTADOR CORRELATIVO ÚNICO ====================
+    /**
+     * Calcula el mayor código existente en stock + armas + tacos +
+     * otrosAccesorios y devuelve (mayor + 1), mínimo 1.
+     */
+    function _calcularSiguienteCodigoDesde(st) {
+        var maxCodigo = 0;
+        function considerar(val) {
+            var n = parseInt(val, 10);
+            if (isFinite(n) && n > maxCodigo) maxCodigo = n;
+        }
+        (st.stock || []).forEach(function (s) { if (s && s.codigo !== undefined) considerar(s.codigo); });
+        ['armas', 'tacos', 'otrosAccesorios'].forEach(function (grupo) {
+            (st[grupo] || []).forEach(function (t) {
+                if (!t || !Array.isArray(t.items)) return;
+                t.items.forEach(function (it) { if (it && it.codigo !== undefined) considerar(it.codigo); });
+            });
+        });
+        return maxCodigo + 1;
+    }
+
+    /**
+     * Asegura que st.ultimoCodigoProducto exista y sea >= siguiente calculado.
+     * Devuelve el estado actualizado.
+     */
+    function _asegurarContador(st) {
+        var minimo = _calcularSiguienteCodigoDesde(st);
+        var actual = parseInt(st.ultimoCodigoProducto, 10);
+        if (!isFinite(actual) || actual < minimo) {
+            st.ultimoCodigoProducto = minimo;
+        }
+        return st;
+    }
+
+    /**
+     * Reserva y devuelve el siguiente código correlativo único.
+     */
+    function _siguienteCodigo(st) {
+        _asegurarContador(st);
+        var codigo = parseInt(st.ultimoCodigoProducto, 10) || 1;
+        st.ultimoCodigoProducto = codigo + 1;
+        return codigo;
+    }
+
+    // ==================== SINCRONIZACIÓN CON STOCK ====================
+    /**
+     * Busca (o crea) el registro de stock enlazado a un ítem.
+     * Clave de enlace: itemId (preferente) o (grupoKey+tarjetaId+codigo).
+     * Devuelve el registro de stock (nunca null si se crea).
+     */
+    function _upsertStockItem(st, grupoKey, tarjeta, item) {
+        if (!st || !tarjeta || !item) return null;
+        if (!Array.isArray(st.stock)) st.stock = [];
+
+        var encontrado = null;
+        if (item.id) {
+            encontrado = st.stock.find(function (s) { return s && String(s.itemId) === String(item.id); });
+        }
+        if (!encontrado && item.codigo !== undefined) {
+            encontrado = st.stock.find(function (s) {
+                return s && s.codigo !== undefined && String(s.codigo) === String(item.codigo);
+            });
+        }
+        if (!encontrado && item.id) {
+            encontrado = st.stock.find(function (s) {
+                return s && String(s.tarjetaId) === String(tarjeta.id)
+                    && (s.variante === item.nombre || s.itemId === item.id);
+            });
+        }
+
+        var detalleBase = (tarjeta.descripcion || '').trim();
+        var variante = (item.nombre || '').trim();
+        var detalle = detalleBase
+            ? (variante ? detalleBase + ' — ' + variante : detalleBase)
+            : (variante || '');
+
+        if (encontrado) {
+            // Actualiza solo metadatos y estado; respeta costo/stock existentes
+            encontrado.codigo = item.codigo !== undefined ? item.codigo : encontrado.codigo;
+            encontrado.tipo = tarjeta.nombre || encontrado.tipo || '';
+            encontrado.detalle = detalle || encontrado.detalle || '';
+            encontrado.variante = variante || encontrado.variante || '';
+            encontrado.grupoKey = grupoKey;
+            encontrado.tarjetaId = tarjeta.id;
+            encontrado.itemId = item.id;
+            encontrado.estadoAccesorio = item.estado;
+            encontrado.updatedAt = Date.now();
+            if (encontrado.costo === undefined) encontrado.costo = 0;
+            if (encontrado.stock === undefined) encontrado.stock = 0;
+            return encontrado;
+        }
+
+        var nuevo = {
+            id: _generarId('stock'),
+            codigo: item.codigo !== undefined ? item.codigo : _siguienteCodigo(st),
+            tipo: tarjeta.nombre || '',
+            detalle: detalle,
+            variante: variante,
+            grupoKey: grupoKey,
+            tarjetaId: tarjeta.id,
+            itemId: item.id,
+            estadoAccesorio: item.estado,
+            costo: 0,
+            stock: 0,
+            createdAt: Date.now()
+        };
+        // Garantiza que el código del ítem coincida con el de stock
+        if (item.codigo === undefined) item.codigo = nuevo.codigo;
+        st.stock.push(nuevo);
+        return nuevo;
+    }
+
+    /**
+     * Al cambiar el estado de un ítem, propaga el cambio a stock.
+     */
+    function _actualizarEstadoEnStock(st, item) {
+        if (!st || !item) return;
+        if (!Array.isArray(st.stock)) return;
+        var ref = null;
+        if (item.id) {
+            ref = st.stock.find(function (s) { return s && String(s.itemId) === String(item.id); });
+        }
+        if (!ref && item.codigo !== undefined) {
+            ref = st.stock.find(function (s) {
+                return s && s.codigo !== undefined && String(s.codigo) === String(item.codigo);
+            });
+        }
+        if (ref) {
+            ref.estadoAccesorio = item.estado;
+            ref.updatedAt = Date.now();
+        }
+    }
+
+    /**
+     * Elimina de stock los registros enlazados a un ítem de tarjeta.
+     */
+    function _eliminarStockItem(st, grupoKey, tarjeta, item) {
+        if (!st || !Array.isArray(st.stock)) return;
+        st.stock = st.stock.filter(function (s) {
+            if (!s) return false;
+            var coincideItem = item && s.itemId && String(s.itemId) === String(item.id);
+            var coincideCodigo = item && item.codigo !== undefined
+                && s.codigo !== undefined && String(s.codigo) === String(item.codigo);
+            var coincideTarjeta = tarjeta && s.tarjetaId && String(s.tarjetaId) === String(tarjeta.id)
+                && s.variante === (item && item.nombre);
+            return !(coincideItem || coincideCodigo || coincideTarjeta);
+        });
+    }
+
+    /**
+     * Elimina de stock todos los registros enlazados a una tarjeta completa.
+     */
+    function _eliminarStockTarjeta(st, tarjeta) {
+        if (!st || !Array.isArray(st.stock) || !tarjeta) return;
+        st.stock = st.stock.filter(function (s) {
+            return !(s && s.tarjetaId && String(s.tarjetaId) === String(tarjeta.id));
+        });
     }
 
     // ==================== MIGRACIÓN SEGURA ====================
     /**
-     * Migra un array de tarjetas (armas / tacos / otrosAccesorios) al
-     * formato extendido:
-     *   { id, nombre, descripcion, items: [ { id, nombre, estado } ] }
-     *
-     * - Si el elemento ya tiene `items`, se respeta (y se normalizan items).
-     * - Si no tiene `items`, se crea uno con el nombre de la tarjeta y
-     *   estado por defecto ('Diseño') para no perder el ítem original.
-     * - Preserva el `id`, `nombre`, `descripcion` y cualquier otra clave.
+     * Migra un array de tarjetas al formato extendido:
+     *   { id, nombre, descripcion, items: [ { id, nombre, estado, codigo } ] }
      */
-    function _migrarTarjetas(arr) {
+    function _migrarTarjetas(arr, st, grupoKey) {
         if (!Array.isArray(arr)) return [];
         return arr.map(function (t) {
             if (!t || typeof t !== 'object') return null;
             var copia = Object.assign({}, t);
             if (!Array.isArray(copia.items)) {
-                // Migración desde formato antiguo (solo nombre+descripcion)
                 copia.items = [{
                     id: _generarId('itm'),
                     nombre: copia.nombre || 'Ítem',
                     estado: _estados()[0] || 'Diseño'
                 }];
             } else {
-                // Normalizar items existentes
                 copia.items = copia.items.map(function (it) {
                     if (!it || typeof it !== 'object') return null;
                     var estado = it.estado;
@@ -130,24 +288,34 @@
                     return {
                         id: it.id || _generarId('itm'),
                         nombre: it.nombre || 'Ítem',
-                        estado: estado
+                        estado: estado,
+                        codigo: it.codigo // puede ser undefined; se asigna abajo si falta
                     };
                 }).filter(Boolean);
             }
             if (!copia.id) copia.id = _generarId('card');
             if (!copia.nombre) copia.nombre = 'Sin nombre';
             if (typeof copia.descripcion !== 'string') copia.descripcion = '';
+
+            // Asignar código correlativo y sincronizar stock
+            copia.items.forEach(function (it) {
+                if (it.codigo === undefined) {
+                    it.codigo = _siguienteCodigo(st);
+                }
+                _upsertStockItem(st, grupoKey, copia, it);
+            });
+
             return copia;
         }).filter(Boolean);
     }
 
     function _migrarTodo() {
         var st = _getState();
-        st.armas = _migrarTarjetas(st.armas);
-        st.tacos = _migrarTarjetas(st.tacos);
-        st.otrosAccesorios = _migrarTarjetas(st.otrosAccesorios);
-        // La migración no persiste automáticamente: se hará al primer cambio real
-        // para no ensuciar localStorage solo por cargar el módulo.
+        _asegurarContador(st);
+        st.armas = _migrarTarjetas(st.armas, st, 'armas');
+        st.tacos = _migrarTarjetas(st.tacos, st, 'tacos');
+        st.otrosAccesorios = _migrarTarjetas(st.otrosAccesorios, st, 'otrosAccesorios');
+        _asegurarContador(st);
     }
 
     // ==================== HELPERS DE UI ====================
@@ -162,7 +330,6 @@
     }
 
     function _tarjetaHtml(tarjeta, grupoKey) {
-        // grupoKey: 'armas' | 'tacos' | 'otrosAccesorios'
         if (!tarjeta || typeof tarjeta !== 'object') return '';
         var estados = _estados();
         var itemsHtml = (tarjeta.items || []).map(function (it) {
@@ -173,16 +340,18 @@
                     + 'class="estado-badge ' + _badgeClase(e) + ' ' + (it.estado === e ? '' : 'opacity-50') + '" '
                     + 'title="Cambiar a ' + _escape(e) + '">' + _escape(e) + '</button>';
             });
-            var acciones = grupoKey === 'armas'
-                ? '<button type="button" onclick="openDesignItemModal(\'' + _escape(tarjeta.id) + '\',\'' + _escape(it.id) + '\')" class="text-xs bg-slate-200 px-2 py-1 rounded" title="Editar ítem">✏️</button>'
+            var acciones = ''
+                + '<button type="button" onclick="openDesignItemModal(\'' + _escape(tarjeta.id) + '\',\'' + _escape(it.id) + '\')" class="text-xs bg-slate-200 px-2 py-1 rounded" title="Editar ítem">✏️</button>';
+            var codigoTxt = (it.codigo !== undefined)
+                ? '<span class="text-[10px] font-mono text-slate-500 mr-1">#' + _escape(String(it.codigo)) + '</span>'
                 : '';
             return ''
                 + '<div class="producto-item" style="align-items:flex-start;">'
                 +   '<div class="flex-1 min-w-0">'
-                +     '<div class="font-medium text-slate-700">' + _escape(it.nombre || '') + '</div>'
+                +     '<div class="font-medium text-slate-700">' + codigoTxt + _escape(it.nombre || '') + '</div>'
                 +     '<div class="flex flex-wrap gap-1 mt-1">' + badge + '</div>'
                 +   '</div>'
-                +   (acciones ? '<div class="flex-shrink-0 ml-2">' + acciones + '</div>' : '')
+                +   '<div class="flex-shrink-0 ml-2">' + acciones + '</div>'
                 + '</div>';
         }).join('');
 
@@ -259,14 +428,9 @@
         _renderContenidoPorSubpestana(contenedorId + '-items');
     }
 
-    /**
-     * Cambia la sub-pestaña activa y refresca ambas vistas unificadas.
-     * @param {string} sub 'magwell' | 'tacos' | 'otros'
-     */
     function cambiarSubpestanaFresados(sub) {
         if (['magwell', 'tacos', 'otros'].indexOf(sub) < 0) return;
         _subpestanaActiva = sub;
-        // Actualizar botones y contenido en ambos contenedores unificados
         var selectores = document.querySelectorAll('#subTabsMagwell button');
         selectores.forEach(function (btn) {
             var etiqueta = btn.textContent || '';
@@ -280,30 +444,20 @@
     }
 
     // ==================== RENDERS EXPUESTOS ====================
-    // renderFresados / renderTacos se siguen usando desde switchTab y renderAll
-    // de sgi.js. Ambos dibujan el selector unificado y el contenido de la
-    // sub-pestaña activa (Magwell / Tacos / Otros).
-
     function renderFresados() {
-        // Al entrar por #tab-fresados, forzamos la sub-pestaña Magwell SOLO
-        // si aún no hay una activa; si ya había una, se respeta.
         if (!_subpestanaActiva || _subpestanaActiva === 'tacos') {
-            // Si vienes de Fresados y no estás en Magwell, arrancamos en Magwell
-            // (comportamiento esperado por el usuario al pulsar "Magwell Fresados").
             _subpestanaActiva = 'magwell';
         }
         _renderUnificadoEn('armasListContainer');
     }
 
     function renderTacos() {
-        // Al entrar por #tab-tacos, forzamos la sub-pestaña Tacos.
         _subpestanaActiva = 'tacos';
         _renderUnificadoEn('tacosContainer');
     }
 
     function renderOtrosAccesorios() {
         _subpestanaActiva = 'otros';
-        // Si hay contenedor unificado visible (tacos), re-render alli mismo
         if (document.getElementById('tacosContainer')) {
             _renderUnificadoEn('tacosContainer');
         } else if (document.getElementById('armasListContainer')) {
@@ -328,8 +482,15 @@
         if (!item) return;
         item.estado = estado;
         tarjeta.updatedAt = Date.now();
+
+        // Propagar a stock
+        _actualizarEstadoEnStock(st, item);
+
         _persistir();
         _refrescarVistaActiva();
+        if (typeof window.renderStock === 'function') {
+            try { window.renderStock(); } catch (e) { console.warn('[magwell] renderStock:', e); }
+        }
     }
 
     function _refrescarVistaActiva() {
@@ -343,8 +504,10 @@
 
     // ==================== MODAL TARJETA (arma / taco / otro) ====================
     /**
-     * Crea o edita una TARJETA de cualquier grupo (armas / tacos / otrosAccesorios).
-     * Misma UI para las 3 sub-pestañas.
+     * Crea o edita una TARJETA. En modo creación, permite agregar una o
+     * más VARIANTES / ÍTEMS iniciales en el mismo modal (cada una con su
+     * estado inicial). Si no se añade ninguna, se crea un ítem por defecto
+     * con el nombre de la tarjeta.
      */
     function openTarjetaModal(grupoKey, cardId) {
         var st = _getState();
@@ -357,21 +520,110 @@
             : grupoKey === 'tacos' ? 'Accesorio Táctico'
             : 'Otro Accesorio';
 
+        var estados = _estados();
+        var opcionesEstado = estados.map(function (e) {
+            return '<option value="' + _escape(e) + '">' + _escape(e) + '</option>';
+        }).join('');
+
+        // En edición no permitimos tocar variantes desde aquí (se gestionan con
+        // los botones + Añadir / ✏️ de cada ítem). En creación, mostramos el
+        // bloque de variantes iniciales.
+        var variantesHtml = cardId ? '' : ''
+            + '<div class="mt-4">'
+            +   '<p class="text-sm font-semibold text-slate-700 mb-2">Variantes / Ítems iniciales</p>'
+            +   '<div id="variantesInicialesList" class="space-y-2"></div>'
+            +   '<button type="button" onclick="agregarVarianteInicial()" class="mt-2 text-xs bg-slate-200 px-3 py-1 rounded">+ Añadir variante</button>'
+            +   '<p class="text-[11px] text-slate-500 mt-1">Si no añades ninguna, se creará un ítem con el nombre de la tarjeta.</p>'
+            + '</div>';
+
         _showModal(''
-            + '<form onsubmit="guardarTarjeta(event,\'' + grupoKey + '\',\'' + (cardId || '') + '\')" class="p-5">'
+            + '<form onsubmit="guardarTarjeta(event,\'' + grupoKey + '\',\'' + (cardId || '') + '\')" class="p-5 max-h-[90vh] overflow-y-auto">'
             +   '<h3 class="text-lg font-bold mb-4">' + (cardId ? '✏️ Editar' : '➕ Nuevo') + ' ' + tituloGrupo + '</h3>'
             +   '<div class="space-y-3">'
-            +     '<input type="text" name="nombre" required placeholder="Nombre" value="' + _escape(tarjeta && tarjeta.nombre || '') + '" class="w-full border rounded p-2 text-sm">'
-            +     '<input type="text" name="descripcion" placeholder="Descripción" value="' + _escape(tarjeta && tarjeta.descripcion || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<input type="text" name="nombre" required placeholder="Nombre (ej. Glock Gen 4)" value="' + _escape(tarjeta && tarjeta.nombre || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<input type="text" name="descripcion" placeholder="Descripción (ej. Standard 9mm/.40 Embudo)" value="' + _escape(tarjeta && tarjeta.descripcion || '') + '" class="w-full border rounded p-2 text-sm">'
             +   '</div>'
+            +   variantesHtml
             +   '<div class="mt-5 flex justify-end gap-2">'
             +     '<button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded">Cancelar</button>'
             +     '<button type="submit" class="px-4 py-2 text-sm bg-primary text-white rounded">Guardar</button>'
             +   '</div>'
             + '</form>'
         );
+
+        // Si es creación, inicializamos el listado de variantes en el DOM del modal
+        if (!cardId) {
+            // Añadimos una variante vacía por defecto (el usuario puede quitarla)
+            _renderVariantesIniciales([]);
+        }
     }
 
+    /**
+     * Renderiza el listado dinámico de variantes iniciales dentro del modal
+     * de creación de tarjeta.
+     */
+    function _renderVariantesIniciales(variantes) {
+        var cont = document.getElementById('variantesInicialesList');
+        if (!cont) return;
+        var estados = _estados();
+        var opcionesEstado = estados.map(function (e) {
+            return '<option value="' + _escape(e) + '">' + _escape(e) + '</option>';
+        }).join('');
+
+        if (!variantes.length) {
+            cont.innerHTML = '<p class="text-xs text-slate-400 italic">Sin variantes añadidas todavía.</p>';
+            return;
+        }
+
+        cont.innerHTML = variantes.map(function (v, idx) {
+            return ''
+                + '<div class="flex gap-2 items-center" data-variante-idx="' + idx + '">'
+                +   '<input type="text" data-rol="nombre" placeholder="Variante (ej. ReloadMaster)" value="' + _escape(v.nombre || '') + '" class="flex-1 border rounded p-2 text-sm">'
+                +   '<select data-rol="estado" class="border rounded p-2 text-sm">'
+                +     estados.map(function (e) {
+                        return '<option value="' + _escape(e) + '"' + (v.estado === e ? ' selected' : '') + '>' + _escape(e) + '</option>';
+                    }).join('')
+                +   '</select>'
+                +   '<button type="button" onclick="quitarVarianteInicial(' + idx + ')" class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">🗑️</button>'
+                + '</div>';
+        }).join('');
+    }
+
+    // Buffer en memoria del modal de creación (variantes iniciales)
+    var _variantesInicialesBuffer = [];
+
+    function agregarVarianteInicial() {
+        _variantesInicialesBuffer.push({ nombre: '', estado: _estados()[0] || 'Diseño' });
+        _renderVariantesIniciales(_variantesInicialesBuffer);
+    }
+
+    function quitarVarianteInicial(idx) {
+        if (idx < 0 || idx >= _variantesInicialesBuffer.length) return;
+        _variantesInicialesBuffer.splice(idx, 1);
+        _renderVariantesIniciales(_variantesInicialesBuffer);
+    }
+
+    /**
+     * Recolecta el estado actual de las variantes visibles en el modal.
+     */
+    function _leerVariantesInicialesDelDOM() {
+        var cont = document.getElementById('variantesInicialesList');
+        if (!cont) return [];
+        var filas = cont.querySelectorAll('[data-variante-idx]');
+        var out = [];
+        filas.forEach(function (fila) {
+            var nombreInput = fila.querySelector('input[data-rol="nombre"]');
+            var estadoSelect = fila.querySelector('select[data-rol="estado"]');
+            var nombre = nombreInput ? nombreInput.value.trim() : '';
+            var estado = estadoSelect ? estadoSelect.value : (_estados()[0] || 'Diseño');
+            if (nombre) {
+                out.push({ nombre: nombre, estado: estado });
+            }
+        });
+        return out;
+    }
+
+    // ==================== GUARDAR TARJETA ====================
     function guardarTarjeta(e, grupoKey, cardId) {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
         var st = _getState();
@@ -383,41 +635,74 @@
         var descripcion = (data.descripcion || '').trim();
         if (!nombre) { _toast('⚠️ El nombre es obligatorio', 'warning'); return; }
 
+        _asegurarContador(st);
+
         if (cardId) {
+            // -------- EDICIÓN --------
             var tarjeta = st[grupoKey].find(function (t) { return String(t.id) === String(cardId); });
             if (tarjeta) {
                 tarjeta.nombre = nombre;
                 tarjeta.descripcion = descripcion;
                 tarjeta.updatedAt = Date.now();
+                // Re-sincronizar metadatos en stock (nombre/descripcion pueden cambiar)
+                (tarjeta.items || []).forEach(function (it) {
+                    _upsertStockItem(st, grupoKey, tarjeta, it);
+                });
             }
         } else {
-            st[grupoKey].push({
+            // -------- CREACIÓN --------
+            var variantes = _leerVariantesInicialesDelDOM();
+            if (!variantes.length) {
+                variantes = [{ nombre: nombre, estado: _estados()[0] || 'Diseño' }];
+            }
+            var nuevaTarjeta = {
                 id: _generarId('card'),
                 nombre: nombre,
                 descripcion: descripcion,
-                items: [{
-                    id: _generarId('itm'),
-                    nombre: nombre,
-                    estado: _estados()[0] || 'Diseño'
-                }],
+                items: variantes.map(function (v) {
+                    return {
+                        id: _generarId('itm'),
+                        nombre: v.nombre,
+                        estado: v.estado,
+                        codigo: _siguienteCodigo(st)
+                    };
+                }),
                 createdAt: Date.now()
+            };
+            st[grupoKey].push(nuevaTarjeta);
+            // Sincronizar stock para cada variante
+            nuevaTarjeta.items.forEach(function (it) {
+                _upsertStockItem(st, grupoKey, nuevaTarjeta, it);
             });
+            // Reset del buffer de variantes iniciales
+            _variantesInicialesBuffer = [];
         }
 
+        _asegurarContador(st);
         _persistir();
         _refrescarVistaActiva();
+        if (typeof window.renderStock === 'function') {
+            try { window.renderStock(); } catch (err) { console.warn('[magwell] renderStock:', err); }
+        }
         _closeModal();
         _toast('✅ Guardado', 'success');
     }
 
     function eliminarTarjeta(grupoKey, cardId) {
-        if (!confirm('¿Eliminar este registro?')) return;
+        if (!confirm('¿Eliminar este registro? También se eliminarán sus ítems y sus registros de stock vinculados.')) return;
         var st = _getState();
+        var tarjeta = (st[grupoKey] || []).find(function (t) { return String(t.id) === String(cardId); });
+        if (tarjeta) {
+            _eliminarStockTarjeta(st, tarjeta);
+        }
         st[grupoKey] = (st[grupoKey] || []).filter(function (t) {
             return String(t.id) !== String(cardId);
         });
         _persistir();
         _refrescarVistaActiva();
+        if (typeof window.renderStock === 'function') {
+            try { window.renderStock(); } catch (e) { console.warn('[magwell] renderStock:', e); }
+        }
         _toast('Registro eliminado', 'success');
     }
 
@@ -446,8 +731,6 @@
     }
 
     function openDesignItemModal(cardId, itemId) {
-        // Alias para editar un ítem dentro de una tarjeta (uso: botón ✏️ de cada ítem).
-        // Se comporta igual que openAddItemModal pero precargando datos.
         var st = _getState();
         var tarjeta = (st.armas || []).find(function (t) { return String(t.id) === String(cardId); })
             || (st.tacos || []).find(function (t) { return String(t.id) === String(cardId); })
@@ -456,7 +739,7 @@
         var item = (tarjeta.items || []).find(function (i) { return String(i.id) === String(itemId); });
         if (!item) return;
         var estados = _estados();
-        // Determinar grupoKey por pertenencia
+
         var grupoKey = 'armas';
         if ((st.tacos || []).some(function (t) { return String(t.id) === String(cardId); })) grupoKey = 'tacos';
         else if ((st.otrosAccesorios || []).some(function (t) { return String(t.id) === String(cardId); })) grupoKey = 'otrosAccesorios';
@@ -469,6 +752,9 @@
             +     '<select name="estado" class="w-full border rounded p-2 text-sm">'
             +       estados.map(function (e) { return '<option ' + (item.estado === e ? 'selected' : '') + ' value="' + _escape(e) + '">' + _escape(e) + '</option>'; }).join('')
             +     '</select>'
+            +     (item.codigo !== undefined
+                    ? '<p class="text-xs text-slate-500">Código: <span class="font-mono">#' + _escape(String(item.codigo)) + '</span></p>'
+                    : '')
             +   '</div>'
             +   '<div class="mt-5 flex justify-end gap-2">'
             +     '<button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded">Cancelar</button>'
@@ -491,36 +777,45 @@
         if (!nombre) { _toast('⚠️ El nombre es obligatorio', 'warning'); return; }
         if (_estados().indexOf(estado) < 0) estado = _estados()[0];
 
+        _asegurarContador(st);
+
         if (itemId) {
             var item = (tarjeta.items || []).find(function (i) { return String(i.id) === String(itemId); });
-            if (item) { item.nombre = nombre; item.estado = estado; }
+            if (item) {
+                item.nombre = nombre;
+                item.estado = estado;
+                if (item.codigo === undefined) item.codigo = _siguienteCodigo(st);
+                _upsertStockItem(st, grupoKey, tarjeta, item);
+            }
         } else {
             if (!Array.isArray(tarjeta.items)) tarjeta.items = [];
-            tarjeta.items.push({
+            var nuevoItem = {
                 id: _generarId('itm'),
                 nombre: nombre,
-                estado: estado
-            });
+                estado: estado,
+                codigo: _siguienteCodigo(st)
+            };
+            tarjeta.items.push(nuevoItem);
+            _upsertStockItem(st, grupoKey, tarjeta, nuevoItem);
         }
         tarjeta.updatedAt = Date.now();
+        _asegurarContador(st);
         _persistir();
         _refrescarVistaActiva();
+        if (typeof window.renderStock === 'function') {
+            try { window.renderStock(); } catch (err) { console.warn('[magwell] renderStock:', err); }
+        }
         _closeModal();
         _toast('✅ Ítem guardado', 'success');
     }
 
     // ==================== ALIASES DE COMPATIBILIDAD ====================
-    // Los nombres usados por el HTML/JS del sgi.js original. Solo se definen
-    // si no existen (permite cargar en cualquier orden sin pisar el núcleo).
     var exports = {
-        // Renders principales
         renderFresados: renderFresados,
         renderTacos: renderTacos,
         renderOtrosAccesorios: renderOtrosAccesorios,
         cambiarSubpestanaFresados: cambiarSubpestanaFresados,
-        // Selector unificado
         subpestanaFresadosActiva: function () { return _subpestanaActiva; },
-        // Tarjetas e ítems
         toggleTarjeta: toggleTarjeta,
         openTarjetaModal: openTarjetaModal,
         guardarTarjeta: guardarTarjeta,
@@ -529,13 +824,13 @@
         openDesignItemModal: openDesignItemModal,
         guardarItemTarjeta: guardarItemTarjeta,
         cambiarEstadoItem: cambiarEstadoItem,
-        // Aliases legacy (firma original de sgi.js)
+        // Variantes iniciales en el modal de creación
+        agregarVarianteInicial: agregarVarianteInicial,
+        quitarVarianteInicial: quitarVarianteInicial,
+        // Aliases legacy
         openArmaModal: function (id) { return openTarjetaModal('armas', id); },
         openTacoModal: function (id) { return openTarjetaModal('tacos', id); },
         openOtroAccesorioModal: function (id) { return openTarjetaModal('otrosAccesorios', id); },
-        // Los siguientes ya existían en sgi.js para diseños globales. Se
-        // mantienen como no-op seguros si nadie los redefine (el núcleo sigue
-        // siendo la fuente de verdad de openDesignModal/saveDesign globales).
         openDesignModal: function () { /* delegado al núcleo si existe */ },
         saveDesign: function () { /* delegado al núcleo si existe */ }
     };
@@ -549,7 +844,6 @@
     function _bootstrap() {
         try {
             _migrarTodo();
-            // Si la pestaña unificada (Magwell o Tacos) ya está visible, pintarla
             var tabFres = document.getElementById('tab-fresados');
             var tabTacos = document.getElementById('tab-tacos');
             var fresVisible = tabFres && !tabFres.classList.contains('hidden');
@@ -573,5 +867,5 @@
         _bootstrap();
     }
 
-    console.log('[magwell-fresados-tacos.js] Módulo cargado correctamente. Sub-pestaña activa:', _subpestanaActiva);
+    console.log('[magwell-fresados-tacos.js] Módulo v2.0 cargado. Sub-pestaña activa:', _subpestanaActiva);
 })();
