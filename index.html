@@ -190,6 +190,49 @@
       box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
     }
 
+    /* ========== FOOTER DISCRETO CON LOGIN ========== */
+    .site-footer {
+      width: 100%;
+      max-width: 1200px;
+      margin: 3.5rem auto 0;
+      padding: 1.75rem 0 0.5rem;
+      border-top: 1px solid #1a1a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    .site-footer .footer-login {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #666;
+      text-decoration: none;
+      padding: 0.35rem 0.5rem;
+      border-radius: 3px;
+      transition: color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .site-footer .footer-login:hover,
+    .site-footer .footer-login:focus-visible {
+      color: #bdbdbd;
+      background-color: rgba(255, 255, 255, 0.03);
+      outline: none;
+    }
+
+    .site-footer .footer-copy {
+      font-size: 0.68rem;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #3a3a3a;
+    }
+
     /* ========== BOTÓN FLOTANTE DE WHATSAPP ========== */
     .whatsapp-float {
       position: fixed;
@@ -327,6 +370,16 @@
         font-size: 0.85rem;
       }
 
+      .site-footer {
+        margin-top: 2.75rem;
+        padding: 1.5rem 0 3.5rem; /* espacio extra para no chocar con WhatsApp */
+      }
+
+      .site-footer .footer-login {
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+      }
+
       .whatsapp-float {
         width: 52px;
         height: 52px;
@@ -379,6 +432,20 @@
 
       .nav-card .card-desc {
         font-size: 0.8rem;
+      }
+
+      .site-footer {
+        padding: 1.25rem 0 4rem;
+      }
+
+      .site-footer .footer-login {
+        font-size: 0.7rem;
+        letter-spacing: 0.14em;
+      }
+
+      .site-footer .footer-copy {
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
       }
 
       .whatsapp-float {
@@ -481,6 +548,14 @@
     </nav>
 
   </main>
+
+  <!-- ========== FOOTER DISCRETO CON ENLACE DE LOGIN ========== -->
+  <footer class="site-footer">
+    <a href="./gestion-integral/index.html" class="footer-login" aria-label="Acceder al inicio de sesión del Sistema de Gestión Integral">
+      Usuario / Login
+    </a>
+    <span class="footer-copy">Sol Accesorios — Sistema Interno</span>
+  </footer>
 
   <!-- ========== BOTÓN FLOTANTE DE WHATSAPP ========== -->
   <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesa%20una%20consulta%20t%C3%A9cnica%20sobre%20los%20productos%20y%20servicios%20de%20Sol%20Accesorios." 
