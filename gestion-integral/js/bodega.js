@@ -1,10 +1,13 @@
 /* ============================================================
    MÓDULO BODEGA - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/bodega.js
-   v1.0 - Extraído de sgi.js v5.2
+   v1.1 - Extraído de sgi.js v5.2
+          + campo opcional `link` (tienda en línea) en materiales
+          + normalización segura de enlaces (http/https)
+          + propagación de `link` a ítems del carrito
 
    Responsabilidades:
-   - Render de materiales de bodega (con referencia/notas)
+   - Render de materiales de bodega (con referencia/notas y link)
    - Crear / editar / eliminar materiales
    - Vincular N proveedores a un material (múltiples)
    - Agregar materiales al carrito agrupado por proveedor
@@ -95,6 +98,53 @@
         window.openModal = window.showModal;
     }
 
+    // ==================== NORMALIZACIÓN DE ENLACE (LINK) ====================
+    /**
+     * Sanitiza/normaliza un enlace introducido por el usuario.
+     *
+     * Reglas:
+     *   - Vacío / null / undefined -> "".
+     *   - Esquema http:// o https:// válido -> se respeta (normalizado).
+     *   - Esquema distinto (javascript:, data:, ftp:, file:, etc.) -> "".
+     *   - Sin esquema (ej. "www.tienda.com", "tienda.com/p/123") -> antepone "https://".
+     *
+     * @param {string} raw
+     * @returns {string} URL normalizada o "".
+     */
+    function _normalizarLink(raw) {
+        if (raw === null || raw === undefined) return '';
+        const str = String(raw).trim();
+        if (!str) return '';
+
+        // Detectar esquema existente
+        const m = str.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+        if (m) {
+            const esquema = m[1].toLowerCase();
+            if (esquema !== 'http' && esquema !== 'https') {
+                return ''; // Rechazar esquemas inseguros o no permitidos
+            }
+            try {
+                const u = new URL(str);
+                if (u.protocol === 'http:' || u.protocol === 'https:') {
+                    return u.href;
+                }
+            } catch (e) {
+                return '';
+            }
+            return '';
+        }
+
+        // Sin esquema: anteponer https://
+        const conEsquema = 'https://' + str;
+        try {
+            const u2 = new URL(conEsquema);
+            if (u2.protocol !== 'https:') return '';
+            return u2.href;
+        } catch (e) {
+            return '';
+        }
+    }
+
     // ==================== MIGRACIÓN / NORMALIZACIÓN ====================
     /**
      * Normaliza el listado de proveedores vinculados de un material.
@@ -166,8 +216,9 @@
 
     /**
      * HTML de la tarjeta de un material de bodega.
-     * Incluye: nombre, tipo, medida, referencia/notas, cantidad, costo,
-     * proveedores vinculados (con opción de quitar), y botones:
+     * Incluye: nombre, tipo, medida, referencia/notas, link de tienda
+     * (si existe), cantidad, costo, proveedores vinculados (con opción
+     * de quitar), y botones:
      * Editar, Eliminar, Vincular a Proveedor, Agregar al Carrito.
      */
     function materialCardHtml(m) {
@@ -195,11 +246,28 @@
             ? `<p class="text-xs text-slate-600 mb-1">📝 ${_escape(m.referencia)}</p>`
             : '';
 
+        // Enlace de tienda en línea (opcional), sanitizado
+        let linkHtml = '';
+        if (m.link) {
+            const linkSeguro = _normalizarLink(m.link);
+            if (linkSeguro) {
+                linkHtml = `<p class="text-xs mb-2">
+                    🌐 <a href="${_escape(linkSeguro)}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style="color:#0ea5e9;text-decoration:underline;word-break:break-all;">
+                        ${_escape(linkSeguro)}
+                    </a>
+                </p>`;
+            }
+        }
+
         return `
             <div class="usuario-card">
                 <p class="font-semibold text-slate-800 mb-1">${_escape(m.nombre || 'Material')}</p>
                 <p class="text-xs text-slate-500 mb-2">${_escape(m.tipo || '')}${m.medida ? ' · ' + _escape(m.medida) : ''}</p>
                 ${referenciaHtml}
+                ${linkHtml}
                 <p class="text-xs text-slate-700 mb-2">
                     Cantidad: ${Number(m.cantidad || 0)} · Q ${_formatNumber(m.costo || 0)}
                 </p>
@@ -249,6 +317,13 @@
                     <input type="text" name="referencia" placeholder="Referencia / Notas (ej: Standar embudos)"
                            value="${_escape(m?.referencia || '')}"
                            class="w-full border rounded p-2 text-sm">
+                    <input type="text" name="link" placeholder="Enlace del producto en tienda en línea (opcional)"
+                           value="${_escape(m?.link || '')}"
+                           class="w-full border rounded p-2 text-sm">
+                    <p class="text-[11px] text-slate-500 -mt-1">
+                        Si escribes "www.tienda.com/producto" se guardará como "https://www.tienda.com/producto".
+                        Solo se permiten enlaces http/https.
+                    </p>
                     <div class="grid grid-cols-2 gap-2">
                         <input type="number" name="cantidad" placeholder="Cantidad" step="any" min="0"
                                value="${m?.cantidad ?? 0}"
@@ -278,11 +353,21 @@
         if (!form) { _toast('⚠️ No se recibió el formulario', 'warning'); return; }
 
         const data = Object.fromEntries(new FormData(form).entries());
+
+        // Normalizar y validar link
+        const linkRaw = data.link;
+        const linkNormalizado = _normalizarLink(linkRaw);
+        if (linkRaw && String(linkRaw).trim() !== '' && !linkNormalizado) {
+            _toast('⚠️ Enlace inválido: solo se permiten http:// o https://', 'warning');
+            return;
+        }
+
         const payload = {
             nombre: (data.nombre || '').trim(),
             tipo: (data.tipo || '').trim(),
             medida: (data.medida || '').trim(),
             referencia: (data.referencia || '').trim(),
+            link: linkNormalizado,
             cantidad: parseFloat(data.cantidad) || 0,
             costo: parseFloat(data.costo) || 0
         };
@@ -295,10 +380,12 @@
         if (id) {
             const m = state.bodega.find(x => String(x.id) === String(id));
             if (m) {
+                // Preservar proveedoresIds y createdAt (no se tocan aquí)
+                const proveedoresPrevios = normalizarProveedoresDeMaterial(m);
                 Object.assign(m, payload);
                 m.updatedAt = Date.now();
-                // Preservar vínculos existentes (no se tocan aquí)
-                setProveedoresDeMaterial(m, normalizarProveedoresDeMaterial(m));
+                // Asegurar que los vínculos se mantengan consistentes
+                setProveedoresDeMaterial(m, proveedoresPrevios);
             }
         } else {
             state.bodega.push({
@@ -446,7 +533,7 @@
     // ==================== CARRITO POR PROVEEDOR ====================
     /**
      * Asegura la estructura del carrito en appState.
-     * Estructura: appState.carritoCompras = { [proveedorId]: [ {materialId, nombre, cantidad, costo} ] }
+     * Estructura: appState.carritoCompras = { [proveedorId]: [ {materialId, nombre, referencia, link, cantidad, costo} ] }
      */
     function _ensureCarrito(state) {
         if (!state.carritoCompras || typeof state.carritoCompras !== 'object') {
@@ -531,11 +618,14 @@
         const existente = carrito[pid].find(it => String(it.materialId) === String(material.id));
         if (existente) {
             existente.cantidad = Number(existente.cantidad || 0) + 1;
+            // Refrescar metadatos (link puede haberse actualizado)
+            if (material.link) existente.link = material.link;
         } else {
             carrito[pid].push({
                 materialId: material.id,
                 nombre: material.nombre || 'Material',
                 referencia: material.referencia || '',
+                link: material.link || '',
                 cantidad: 1,
                 costo: Number(material.costo || 0)
             });
@@ -589,6 +679,7 @@
     /**
      * Envía el pedido al proveedor (WhatsApp si tiene teléfono).
      * Reutiliza `enviarWhatsApp` del núcleo si existe.
+     * El mensaje incluye el link del producto si existe.
      */
     function enviarPedidoProveedor(proveedorId) {
         const state = _getState();
@@ -602,9 +693,13 @@
         const nombreProv = prov ? (prov.nombre || 'Proveedor') : `#${pid}`;
         const telefono = prov ? (prov.telefono || '') : '';
 
-        const lineas = items.map(it =>
-            `• ${it.nombre}${it.referencia ? ' (' + it.referencia + ')' : ''} — Cant: ${it.cantidad} — Q ${_formatNumber(it.costo * it.cantidad)}`
-        ).join('\n');
+        const lineas = items.map(it => {
+            let linea = `• ${it.nombre}`;
+            if (it.referencia) linea += ` (${it.referencia})`;
+            linea += ` — Cant: ${it.cantidad} — Q ${_formatNumber(it.costo * it.cantidad)}`;
+            if (it.link) linea += ` — ${it.link}`;
+            return linea;
+        }).join('\n');
         const total = items.reduce((s, it) => s + Number(it.costo || 0) * Number(it.cantidad || 0), 0);
         const mensaje = `Hola ${nombreProv}, quiero hacer el siguiente pedido:\n${lineas}\nTotal estimado: Q ${_formatNumber(total)}`;
 
@@ -628,6 +723,7 @@
 
     /**
      * Renderiza el carrito agrupado por proveedor.
+     * Cada ítem muestra un enlace clicable al producto si tiene `link`.
      */
     function renderCarritoCompras() {
         const cont = document.getElementById('carritoComprasContainer');
@@ -650,11 +746,21 @@
             const nombreProv = prov ? (prov.nombre || 'Proveedor') : `#${pid}`;
             const total = items.reduce((s, it) => s + Number(it.costo || 0) * Number(it.cantidad || 0), 0);
 
-            const itemsHtml = items.map(it => `
+            const itemsHtml = items.map(it => {
+                const linkSeguro = it.link ? _normalizarLink(it.link) : '';
+                const linkHtml = linkSeguro
+                    ? `<a href="${_escape(linkSeguro)}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-[11px] text-primary hover:underline ml-1"
+                          title="Abrir producto">🔗</a>`
+                    : '';
+                return `
                 <div class="carrito-item">
                     <span class="flex-1 min-w-0 truncate">
                         ${_escape(it.nombre)}
                         ${it.referencia ? `<span class="text-slate-400">— ${_escape(it.referencia)}</span>` : ''}
+                        ${linkHtml}
                     </span>
                     <input type="number" min="0" step="any"
                            value="${Number(it.cantidad || 0)}"
@@ -665,7 +771,8 @@
                             class="text-red-400 hover:text-red-600 text-xs"
                             title="Quitar">🗑️</button>
                 </div>
-            `).join('');
+            `;
+            }).join('');
 
             return `
                 <div class="carrito-proveedor">
@@ -701,6 +808,8 @@
     window.quitarDelCarrito = quitarDelCarrito;
     window.enviarPedidoProveedor = enviarPedidoProveedor;
     window.renderCarritoCompras = renderCarritoCompras;
+    // Utilidad de normalización (útil para pruebas/otros módulos)
+    window.normalizarLinkBodega = _normalizarLink;
 
     // Alias legacy para compatibilidad con llamadas antiguas de sgi.js
     // (por si quedó algún onclick con nombres antiguos)
@@ -729,5 +838,5 @@
         _bootstrap();
     }
 
-    console.log('[bodega.js] Módulo Bodega cargado correctamente.');
+    console.log('[bodega.js] Módulo Bodega v1.1 cargado correctamente.');
 })();

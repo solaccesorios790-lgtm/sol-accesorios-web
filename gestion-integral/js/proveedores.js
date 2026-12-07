@@ -1,7 +1,9 @@
 /* ============================================================
    MÓDULO PROVEEDORES - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/proveedores.js
-   v1.1 - Extraído de sgi.js v5.2 + listado desplegable de Bodega
+   v1.2 - Extraído de sgi.js v5.2 + listado desplegable de Bodega
+          + soporte de enlace de tienda en línea (campo `link`)
+          + limpieza de vínculos en herramientas al eliminar
 
    Responsabilidades:
    - Render de tarjetas/acordeón de proveedores
@@ -11,6 +13,8 @@
      registrados en Bodega dentro de cada proveedor, con acciones
      para vincular/desvincular materiales y agregarlos al carrito
      (delegando en bodega.js si está disponible).
+   - Campo opcional `link` (tienda en línea / catálogo / perfil)
+     mostrado como enlace seguro en la tarjeta del proveedor.
 
    REGLAS DE COEXISTENCIA CON sgi.js:
    - NO redeclara appState, showToast, showModal, closeModal,
@@ -75,13 +79,71 @@
         if (typeof window.appState === 'object' && window.appState !== null) {
             if (!Array.isArray(window.appState.proveedores)) window.appState.proveedores = [];
             if (!Array.isArray(window.appState.bodega)) window.appState.bodega = [];
+            if (!Array.isArray(window.appState.herramientas)) window.appState.herramientas = [];
             return window.appState;
         }
         console.warn('[proveedores] appState no disponible; usando objeto temporal.');
         if (!window.appState) window.appState = {};
         if (!Array.isArray(window.appState.proveedores)) window.appState.proveedores = [];
         if (!Array.isArray(window.appState.bodega)) window.appState.bodega = [];
+        if (!Array.isArray(window.appState.herramientas)) window.appState.herramientas = [];
         return window.appState;
+    }
+
+    // ==================== NORMALIZACIÓN DE ENLACE (LINK) ====================
+    /**
+     * Sanitiza/normaliza un enlace introducido por el usuario.
+     *
+     * Reglas:
+     *   - Si viene vacío / null / undefined -> devuelve "" (string vacío).
+     *   - Si ya trae esquema http:// o https:// válido -> se respeta tal cual.
+     *   - Si trae otro esquema (javascript:, data:, ftp:, etc.) -> se descarta
+     *     y se devuelve "" (nunca permitimos esquemas peligrosos).
+     *   - Si no trae esquema (ej. "www.tienda.com" o "tienda.com") -> antepone
+     *     "https://" de forma segura.
+     *
+     * @param {string} raw
+     * @returns {string} URL normalizada o "".
+     */
+    function _normalizarLink(raw) {
+        if (raw === null || raw === undefined) return '';
+        var str = String(raw).trim();
+        if (!str) return '';
+
+        // Detectar esquema existente
+        var m = str.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+        if (m) {
+            var esquema = m[1].toLowerCase();
+            if (esquema === 'http' || esquema === 'https') {
+                // Validar que sea parseable como URL
+                try {
+                    var u = new URL(str);
+                    if (u.protocol === 'http:' || u.protocol === 'https:') {
+                        return u.href;
+                    }
+                } catch (e) {
+                    return '';
+                }
+                return '';
+            }
+            // Cualquier otro esquema (javascript:, data:, ftp:, mailto:, etc.) se rechaza
+            return '';
+        }
+
+        // Sin esquema: anteponer https://
+        var conEsquema = 'https://' + str;
+        try {
+            var u2 = new URL(conEsquema);
+            if (u2.protocol !== 'https:') return '';
+            if (!u2.hostname || u2.hostname.indexOf('.') < 0) {
+                // Un hostname sin punto (ej. "localhost") no se considera tienda pública;
+                // igual lo permitimos si es localhost por conveniencia de pruebas.
+                if (u2.hostname !== 'localhost') return '';
+            }
+            return u2.href;
+        } catch (e) {
+            return '';
+        }
     }
 
     // ==================== NORMALIZACIÓN DE VÍNCULOS MATERIAL-PROVEEDOR ====================
@@ -151,6 +213,28 @@
         //   colapso (persistido en memoria por `p._bodegaExpanded`).
         var bodegaHtml = _seccionBodegaHtml(p);
 
+        // ---- Enlace de tienda en línea (opcional) ----
+        // Se muestra como botón/enlace seguro dentro del cuerpo de la tarjeta.
+        // Usa event.stopPropagation() para no disparar el acordeón de la tarjeta.
+        var linkHtml = '';
+        if (p.link) {
+            var linkSeguro = _normalizarLink(p.link);
+            if (linkSeguro) {
+                linkHtml = ''
+                    + '<div class="proveedor-info" style="border-bottom:none;padding-top:0.25rem;">'
+                    +   '<span>🌐 Tienda en línea: '
+                    +     '<a href="' + _escape(linkSeguro) + '" '
+                    +        'target="_blank" '
+                    +        'rel="noopener noreferrer" '
+                    +        'onclick="event.stopPropagation()" '
+                    +        'style="color:#0ea5e9;text-decoration:underline;word-break:break-all;">'
+                    +       _escape(linkSeguro)
+                    +     '</a>'
+                    +   '</span>'
+                    + '</div>';
+            }
+        }
+
         return ''
             + '<div class="proveedor-card" data-proveedor-id="' + _escape(p.id) + '">'
             +   '<div class="proveedor-header" onclick="toggleProveedorCard(\'' + _escape(p.id) + '\')">'
@@ -172,6 +256,7 @@
             +       (p.telefono ? '<span>📞 ' + _escape(p.telefono) + '</span>' : '')
             +       (p.email ? '<span>✉️ ' + _escape(p.email) + '</span>' : '')
             +     '</div>'
+            +     linkHtml
             +     '<div class="proveedor-seccion">'
             +       '<h4>Productos</h4>'
             +       productos
@@ -364,6 +449,8 @@
             +     '<input type="text" name="vendedor" placeholder="Vendedor" value="' + _escape(p && p.vendedor || '') + '" class="w-full border rounded p-2 text-sm">'
             +     '<input type="text" name="telefono" placeholder="Teléfono" value="' + _escape(p && p.telefono || '') + '" class="w-full border rounded p-2 text-sm">'
             +     '<input type="email" name="email" placeholder="Email" value="' + _escape(p && p.email || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<input type="text" name="link" placeholder="Enlace de tienda en línea (opcional)" value="' + _escape(p && p.link || '') + '" class="w-full border rounded p-2 text-sm">'
+            +     '<p class="text-[11px] text-slate-500 -mt-1">Si escribes "www.tienda.com" se guardará como "https://www.tienda.com". Solo se permiten enlaces http/https.</p>'
             +   '</div>'
             +   '<div class="mt-5 flex justify-end gap-2">'
             +     '<button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded">Cancelar</button>'
@@ -382,6 +469,16 @@
 
         var data = Object.fromEntries(new FormData(form).entries());
 
+        // Normalizar link
+        var linkRaw = data.link;
+        var linkNormalizado = _normalizarLink(linkRaw);
+        // Si el usuario ingresó algo no vacío pero el esquema es inválido,
+        // advertir y abortar (nunca guardamos esquemas peligrosos).
+        if (linkRaw && String(linkRaw).trim() !== '' && !linkNormalizado) {
+            _toast('⚠️ Enlace inválido: solo se permiten http:// o https://', 'warning');
+            return;
+        }
+
         if (id) {
             var p = (state.proveedores || []).find(function (x) { return String(x.id) === String(id); });
             if (p) {
@@ -389,6 +486,9 @@
                 p.vendedor = data.vendedor;
                 p.telefono = data.telefono;
                 p.email = data.email;
+                p.link = linkNormalizado;
+                // Preserva productos, createdAt, _bodegaExpanded y cualquier
+                // otro campo existente (no se tocan).
             }
         } else {
             state.proveedores.push({
@@ -397,6 +497,7 @@
                 vendedor: data.vendedor,
                 telefono: data.telefono,
                 email: data.email,
+                link: linkNormalizado,
                 productos: [],
                 createdAt: Date.now(),
                 _bodegaExpanded: false
@@ -423,6 +524,21 @@
             }
         });
 
+        // Quitar vínculos de este proveedor en herramientas
+        (state.herramientas || []).forEach(function (h) {
+            if (!h || typeof h !== 'object') return;
+            // Formato nuevo: array proveedoresIds
+            if (Array.isArray(h.proveedoresIds)) {
+                h.proveedoresIds = h.proveedoresIds.filter(function (pid) {
+                    return String(pid) !== String(id);
+                });
+            }
+            // Formato legacy: proveedorId único
+            if (h.proveedorId !== undefined && String(h.proveedorId) === String(id)) {
+                delete h.proveedorId;
+            }
+        });
+
         // Quitar carrito asociado a este proveedor
         if (state.carritoCompras && typeof state.carritoCompras === 'object') {
             delete state.carritoCompras[String(id)];
@@ -432,6 +548,9 @@
         renderProveedores();
         if (typeof window.renderBodega === 'function') {
             try { window.renderBodega(); } catch (e) { console.warn(e); }
+        }
+        if (typeof window.renderHerramientas === 'function') {
+            try { window.renderHerramientas(); } catch (e) { console.warn(e); }
         }
         if (typeof window.renderCarritoCompras === 'function') {
             try { window.renderCarritoCompras(); } catch (e) { console.warn(e); }
@@ -452,7 +571,9 @@
         toggleBodegaSeccionProveedor: toggleBodegaSeccionProveedor,
         vincularMaterialAProveedor: vincularMaterialAProveedor,
         desvincularMaterialDeProveedor: desvincularMaterialDeProveedor,
-        agregarMaterialAlCarritoDesdeProveedor: agregarMaterialAlCarritoDesdeProveedor
+        agregarMaterialAlCarritoDesdeProveedor: agregarMaterialAlCarritoDesdeProveedor,
+        // Utilidad de normalización de enlaces (útil para pruebas/otros módulos)
+        normalizarLinkProveedor: _normalizarLink
     };
     Object.keys(exports).forEach(function (k) {
         if (typeof window[k] !== 'function') {
@@ -480,5 +601,5 @@
         _bootstrap();
     }
 
-    console.log('[proveedores.js] Módulo Proveedores cargado correctamente.');
+    console.log('[proveedores.js] Módulo Proveedores v1.2 cargado correctamente.');
 })();
