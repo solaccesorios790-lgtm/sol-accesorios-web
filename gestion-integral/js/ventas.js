@@ -1,10 +1,14 @@
 /* ============================================================
    MÓDULO VENTAS - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/ventas.js
-   v2.0 - Extraído de sgi.js v5.2
+   v2.1 - Extraído de sgi.js v5.2
           + nuevos estados de diseño/CAM
           + selector de producto desde appState.stock
           + referencia stockId / codigoProducto / stockDisponible por ítem
+          + NUEVO: invitación al sitio web oficial al final de los
+            mensajes de WhatsApp (ítem y resumen), para que quede
+            inmediatamente antes de la firma "Sistema de Gestión Integral"
+            añadida por window.enviarWhatsApp.
 
    Responsabilidades:
    - Selección de división de venta (Sol Accesorios, Sol System, etc.)
@@ -32,6 +36,10 @@
 
 (function () {
     'use strict';
+
+    // ==================== CONSTANTES ====================
+    var URL_WEB_SOL = 'https://www.solaccesoriosoficial.com';
+    var PIE_INVITACION_WEB = '\n\n🌐 Te invitamos a conocer todo nuestro catálogo y novedades en:\n' + URL_WEB_SOL;
 
     // ==================== FALLBACKS LOCALES ====================
     var _divisionFallback = 'Sol Accesorios';
@@ -417,6 +425,12 @@
     }
 
     // ==================== NOTIFICACIONES WHATSAPP ====================
+    /**
+     * Notifica el cambio de estado de un ítem de venta.
+     * El mensaje incluye al final un pie con la invitación al sitio
+     * oficial, quedando justo antes de la firma del sistema añadida
+     * por window.enviarWhatsApp.
+     */
     function enviarNotificacionItemVenta(ventaId, itemId, tipo) {
         var state = _getState();
         var v = state.ventas.find(function (x) { return x.id === ventaId; });
@@ -425,9 +439,12 @@
         if (!item) return;
         var tel = v.telefono1 || v.telefono2;
         if (!tel) { _toast('⚠️ Cliente sin teléfono', 'warning'); return; }
+
         var msg = 'Hola ' + v.nombre + ', tu pedido "' + item.tipo + '"' +
                   (item.detalle ? ' - ' + item.detalle : '') +
-                  ' cambió de estado a: *' + item.estado + '*';
+                  ' cambió de estado a: *' + item.estado + '*'
+                  + PIE_INVITACION_WEB;
+
         if (typeof window.enviarWhatsApp === 'function') {
             window.enviarWhatsApp(tel, msg);
         } else {
@@ -435,6 +452,12 @@
         }
     }
 
+    /**
+     * Envía el resumen general de la venta.
+     * El mensaje incluye al final un pie con la invitación al sitio
+     * oficial, quedando justo antes de la firma del sistema añadida
+     * por window.enviarWhatsApp.
+     */
     function enviarNotificacionResumenVenta(ventaId, tipo) {
         var state = _getState();
         var v = state.ventas.find(function (x) { return x.id === ventaId; });
@@ -447,7 +470,10 @@
         var total = (v.items || []).reduce(function (s, it) {
             return s + Number(it.costo || 0) * Number(it.cantidad || 1);
         }, 0);
-        var msg = 'Hola ' + v.nombre + ', resumen de tu pedido:\n' + lineas + '\nTotal: Q ' + _formatNumber(total);
+
+        var msg = 'Hola ' + v.nombre + ', resumen de tu pedido:\n' + lineas + '\nTotal: Q ' + _formatNumber(total)
+                  + PIE_INVITACION_WEB;
+
         if (typeof window.enviarWhatsApp === 'function') {
             window.enviarWhatsApp(tel, msg);
         } else {
@@ -914,5 +940,5 @@
         _bootstrap();
     }
 
-    console.log('[ventas.js] Módulo Ventas v2.0 cargado correctamente.');
+    console.log('[ventas.js] Módulo Ventas v2.1 cargado correctamente.');
 })();
