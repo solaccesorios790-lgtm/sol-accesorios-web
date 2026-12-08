@@ -1,10 +1,11 @@
 /* ============================================================
    SISTEMA DE GESTIÓN INTEGRAL - NÚCLEO (SGI)
    Archivo: gestion-integral/js/sgi.js
-   v6.2 - Núcleo limpio + delegación a módulos js/<modulo>.js
+   v6.3 - Núcleo limpio + delegación a módulos js/<modulo>.js
           + helper centralizado esUsuarioAdministrador()
           + lectura de sesión desde sessionStorage ('sol_sesion_activa')
           + sincronización COMPLETA con sgi_estado_modulos (todas las claves)
+          + integración del módulo Rifas (sincronización, permisos, render)
 
    Este archivo SOLO contiene:
    - Constantes y configuración
@@ -12,8 +13,9 @@
    - Utilidades (escapeHtml, formatNumber, generarId, showToast,
      confirmDelete, limpiarNumeroWhatsApp, enviarWhatsApp)
    - Persistencia (saveToLocalStorage, cargarEstadoInicial, Supabase)
-   - Sesión / permisos (esUsuarioAdministrador, cargarUsuarioActivo,
-     renderIndicadorUsuario, aplicarPermisosUI, cambiarUsuario, cerrarSesion)
+   - Sesión / permisos (esUsuarioAdministrador, puedeCrearRifa,
+     puedeGestionarRifas, cargarUsuarioActivo, renderIndicadorUsuario,
+     aplicarPermisosUI, cambiarUsuario, cerrarSesion)
    - Navegación (toggleSidebar, initSidebar, switchTab, seleccionarDivision)
    - Orquestación (renderAll) y DOMContentLoaded
 
@@ -21,7 +23,7 @@
      ventas.js, clientes-clientesb2b.js, proveedores.js, bodega.js,
      herramientas.js, stock.js, kits.js, magwell-fresados-tacos.js,
      proyectos.js, tareas.js, contabilidad.js, maquinas.js,
-     usuarios.js, configuracion.js
+     usuarios.js, configuracion.js, rifas.js
    ============================================================ */
 
 // ==================== CLAVES DE STORAGE ====================
@@ -60,7 +62,8 @@ const CLAVES_SINCRONIZADAS = [
     'maquinasConfig',
     'usuarios',
     'contabilidad',
-    'divisionActiva'
+    'divisionActiva',
+    'rifas'
 ];
 
 // ==================== CONFIGURACIÓN Y ESTADO INICIAL ====================
@@ -136,6 +139,7 @@ let appState = {
     bodega: [], herramientas: [], stock: [],
     contabilidad: { password: null, gananciasExtras: [], gastos: [] },
     proyectos: [], proveedores: [], usuarios: [], maquinasConfig: [],
+    rifas: [],
     divisionActiva: 'Sol Accesorios'
 };
 
@@ -269,6 +273,7 @@ function cargarEstadoInicial() {
                 if (!Array.isArray(appState.proyectos)) appState.proyectos = [];
                 if (!Array.isArray(appState.tareas)) appState.tareas = [];
                 if (!Array.isArray(appState.tareasCompletadasLog)) appState.tareasCompletadasLog = [];
+                if (!Array.isArray(appState.rifas)) appState.rifas = [];
                 if (!appState.divisionActiva) appState.divisionActiva = 'Sol Accesorios';
                 if (!appState.contabilidad || typeof appState.contabilidad !== 'object') {
                     appState.contabilidad = { password: null, gananciasExtras: [], gastos: [] };
@@ -415,6 +420,50 @@ function esUsuarioAdministrador(user) {
     return rol === 'admin' || rol === 'administrador' || rol === 'administrator';
 }
 window.esUsuarioAdministrador = esUsuarioAdministrador;
+
+// ==================== PERMISOS DE RIFAS ====================
+/**
+ * Devuelve true si el usuario activo puede GESTIONAR rifas (ver la pestaña
+ * de rifas, crear nuevas, editar números, etc.). Criterio:
+ *   1) Es administrador (helper centralizado esUsuarioAdministrador).
+ *   2) Tiene alguno de estos flags/permissions a true en el perfil:
+ *        permisos_rifas, puede_crear_rifas, puede_gestionar_rifas
+ *   3) Tiene 'rifas' o 'crear_rifa' dentro de pestanas_permitidas.
+ *
+ * @param {object} [user] Si no se pasa, usa window.usuarioActivo / usuarioActivo.
+ * @returns {boolean}
+ */
+function puedeGestionarRifas(user) {
+    const u = user || window.usuarioActivo || usuarioActivo;
+    if (!u || typeof u !== 'object') return false;
+
+    if (window.esUsuarioAdministrador(u)) return true;
+
+    // Flags explícitos en el perfil
+    if (u.permisos_rifas === true) return true;
+    if (u.puede_crear_rifas === true) return true;
+    if (u.puede_gestionar_rifas === true) return true;
+    // Soportar también anidados en u.permisos por consistencia con index.html
+    if (u.permisos && typeof u.permisos === 'object') {
+        if (u.permisos.permisos_rifas === true) return true;
+        if (u.permisos.puede_crear_rifas === true) return true;
+        if (u.permisos.puede_gestionar_rifas === true) return true;
+    }
+
+    const permitidas = Array.isArray(u.pestanas_permitidas) ? u.pestanas_permitidas : [];
+    return permitidas.indexOf('rifas') >= 0 || permitidas.indexOf('crear_rifa') >= 0;
+}
+window.puedeGestionarRifas = puedeGestionarRifas;
+
+/**
+ * Alias para compatibilidad semántica. Devuelve el mismo resultado que
+ * puedeGestionarRifas; se expone aparte por si otros módulos / HTML
+ * consultan específicamente el permiso de creación.
+ */
+function puedeCrearRifa(user) {
+    return puedeGestionarRifas(user);
+}
+window.puedeCrearRifa = puedeCrearRifa;
 
 // ==================== SESIÓN Y USUARIO ====================
 /**
@@ -698,6 +747,7 @@ function renderAll() {
         ['renderProyectos', 'renderProyectos'],
         ['renderTareas', 'renderTareas'],
         ['renderMaquinas', 'renderMaquinas'],
+        ['renderRifas', 'renderRifas'],
         ['renderUsuarios', 'renderUsuarios'],
         ['renderConfiguracion', 'renderConfiguracion'],
         ['renderContabilidad', 'renderContabilidad']

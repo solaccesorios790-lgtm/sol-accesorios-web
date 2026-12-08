@@ -683,18 +683,22 @@
                 <div class="flex-1 overflow-y-auto p-4 md:p-6" id="maquinasContainer"></div>
             </section>
 
-            <!-- ==================== TAB: RIFAS ==================== -->
-            <section id="tab-rifas" class="tab-content h-full flex flex-col hidden bg-white">
-                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
-                    <h2 class="text-lg font-bold text-slate-800">🎟️ Módulo de Rifas</h2>
-                    <a href="./rifas/index.html" target="_blank" class="bg-rifas hover:bg-fuchsia-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg> Abrir en nueva ventana
-                    </a>
-                </div>
-                <div class="flex-1 p-4">
-                    <div class="rifas-embed-container">
-                        <iframe src="./rifas/index.html" title="Módulo de Rifas" loading="lazy"></iframe>
+            <!-- ============================================================
+                 TAB: RIFAS — Vista NATIVA (sin iframe)
+                 - Encabezado coherente con el resto de pestañas.
+                 - El módulo rifas.js renderiza el botón "Crear Rifa" (según
+                   permisos) y el panel completo dentro de #rifasContainer.
+                 ============================================================ -->
+            <section id="tab-rifas" class="tab-content h-full flex flex-col hidden bg-slate-50">
+                <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">🎟️ Módulo de Rifas</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Gestiona rifas activas, números vendidos y comisiones.</p>
                     </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 md:p-6">
+                    <!-- Panel nativo de rifas (renderizado por js/rifas.js) -->
+                    <div id="rifasContainer"></div>
                 </div>
             </section>
 
@@ -814,6 +818,7 @@
     <script src="./js/tareas.js"></script>
     <script src="./js/contabilidad.js"></script>
     <script src="./js/maquinas.js"></script>
+    <script src="./js/rifas.js"></script>
     <script src="./js/usuarios.js"></script>
     <script src="./js/configuracion.js"></script>
 </body>
