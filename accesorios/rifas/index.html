@@ -198,6 +198,190 @@
     }
     .product-action:hover .action-arrow { transform: translateX(4px); }
 
+    /* ========== TABLERO PÚBLICO DE NÚMEROS DISPONIBLES ========== */
+    .raffle-board {
+      background-color: #111111;
+      border: 1px solid #262626;
+      border-radius: 4px;
+      padding: 2rem 1.75rem 1.75rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+    }
+    .raffle-board::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+      background-color: #333333; transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      z-index: 2;
+    }
+    .raffle-board:hover {
+      border-color: #9a9a9a;
+      box-shadow: 0 10px 32px rgba(255,255,255,0.05), 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .raffle-board:hover::before {
+      background-color: #d8d8d8;
+      box-shadow: 0 0 14px rgba(255,255,255,0.45);
+    }
+    .raffle-board__header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.55rem;
+      padding-bottom: 1.35rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #1f1f1f;
+    }
+    .raffle-board__tag {
+      display: inline-block;
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #8a8a8a;
+      padding: 0.3rem 0.75rem;
+      border: 1px solid #2a2a2a;
+      border-radius: 2px;
+    }
+    .raffle-board__title {
+      font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+    .raffle-board__legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-top: 0.35rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9e9e9e;
+    }
+    .raffle-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .raffle-legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.55rem;
+      font-weight: 700;
+    }
+    .raffle-legend-swatch--available {
+      background-color: #141414;
+      border: 1px solid #2e2e2e;
+    }
+    .raffle-legend-swatch--taken {
+      background-color: #ffffff;
+      border: 1px solid #ffffff;
+      color: #0a0a0a;
+    }
+    .raffle-board__stats {
+      font-size: 0.75rem;
+      color: #b8b8b8;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 0.25rem;
+    }
+    .raffle-board__stats strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .raffle-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 0.45rem;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .raffle-cell {
+      aspect-ratio: 1 / 1;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      -webkit-user-select: none;
+      text-decoration: none;
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .raffle-cell--available {
+      background-color: #141414;
+      border: 1px solid #2e2e2e;
+      color: #f0f0f0;
+      cursor: pointer;
+    }
+    .raffle-cell--available:hover,
+    .raffle-cell--available:focus-visible {
+      background-color: #1f1f1f;
+      border-color: #d8d8d8;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(255,255,255,0.1);
+      outline: none;
+    }
+    .raffle-cell--available:active {
+      transform: scale(0.96);
+    }
+    .raffle-cell--taken {
+      background-color: #ffffff;
+      border: 1px solid #ffffff;
+      color: #ffffff;
+      cursor: not-allowed;
+      position: relative;
+    }
+    .raffle-cell--taken::after {
+      content: '✕';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(10, 10, 10, 0.22);
+      font-size: 0.78rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .raffle-board__footer {
+      margin-top: 1.5rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid #1f1f1f;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .raffle-board__fortune {
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: #d4d4d4;
+      letter-spacing: 0.02em;
+    }
+    .raffle-board__hint {
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: #7d7d7d;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
     /* ========== BADGE NÚMERO GANADOR (para historial) ========== */
     .winner-badge {
       display: inline-flex; align-items: center;
@@ -496,6 +680,9 @@
       .product-body h2 { font-size: 1.2rem; }
       .product-body .product-description { font-size: 0.87rem; }
       .spec-list li { font-size: 0.82rem; }
+      .raffle-board { padding: 1.5rem 1rem 1.4rem; }
+      .raffle-grid { gap: 0.32rem; }
+      .raffle-cell { min-height: 34px; font-size: 0.72rem; }
       .previous-section { margin-top: 3rem; padding-top: 2.25rem; }
       .previous-card-link__body { padding: 1.75rem 1.4rem; }
       .whatsapp-float {
@@ -521,6 +708,11 @@
       .product-body { padding: 1.2rem 1.15rem 1.4rem; }
       .product-body h2 { font-size: 1.1rem; }
       .product-action { font-size: 0.66rem; padding: 0.75rem 1rem; }
+      .raffle-board { padding: 1.25rem 0.65rem 1.2rem; }
+      .raffle-grid { gap: 0.22rem; }
+      .raffle-cell { min-height: 29px; font-size: 0.65rem; letter-spacing: 0; }
+      .raffle-cell--taken::after { font-size: 0.62rem; }
+      .raffle-board__fortune { font-size: 0.8rem; }
       .previous-card-link__body { padding: 1.5rem 1.2rem; }
       .previous-card-link__cta { font-size: 0.66rem; padding: 0.75rem 1.15rem; }
       .whatsapp-float {
@@ -606,6 +798,30 @@
           </a>
         </div>
       </article>
+
+      <!-- ===================== TABLERO PÚBLICO DE NÚMEROS ===================== -->
+      <section class="raffle-board" aria-labelledby="raffleBoardTitle">
+        <header class="raffle-board__header">
+          <span class="raffle-board__tag">Tablero en Tiempo Real</span>
+          <h2 class="raffle-board__title" id="raffleBoardTitle">Rifa Glock 17 Gen 6 Austria</h2>
+          <p class="raffle-board__stats" id="raffleBoardStats">Cargando disponibilidad…</p>
+          <div class="raffle-board__legend" aria-hidden="true">
+            <span class="raffle-legend-item">
+              <span class="raffle-legend-swatch raffle-legend-swatch--available"></span> Disponible (Clic para apartar)
+            </span>
+            <span class="raffle-legend-item">
+              <span class="raffle-legend-swatch raffle-legend-swatch--taken">✕</span> Reservado / Vendido
+            </span>
+          </div>
+        </header>
+
+        <div class="raffle-grid" id="raffleGrid" role="list" aria-label="Números de la rifa"></div>
+
+        <footer class="raffle-board__footer">
+          <p class="raffle-board__fortune">¡Escoge tu número de la suerte hoy! Que la fortuna te acompañe en este sorteo de Sol Accesorios.</p>
+          <span class="raffle-board__hint">Toca cualquier número disponible para solicitarlo directo por WhatsApp</span>
+        </footer>
+      </section>
 
     </section>
     <!-- ============================================================ -->
@@ -748,6 +964,10 @@
         };
         var SWIPE_THRESHOLD = 50;
         var SWIPE_VELOCITY = 0.35;
+
+        function isOpen() {
+          return Boolean(root && !root.hidden && root.classList.contains('is-open'));
+        }
 
         function activeMediaEl() {
           return itemList[currentIndex] && itemList[currentIndex].type === 'video' ? videoEl : imgEl;
@@ -994,7 +1214,7 @@
           nextBtn.addEventListener('click', function (e) { e.stopPropagation(); step(1); });
         }
 
-        return { init: init, open: open, close: close };
+        return { init: init, open: open, close: close, isOpen: isOpen };
       })();
 
       /* =========================================================
@@ -1100,10 +1320,392 @@
       }
 
       /* =========================================================
-       * 4) INICIALIZACIÓN
+       * 4) TABLERO PÚBLICO DE NÚMEROS (SGI_ESTADO_MODULOS SOLO LECTURA)
+       * ========================================================= */
+      var RaffleBoard = (function () {
+        var SUPABASE_URL = 'https://uoaflvhdlhfedoaszqbg.supabase.co';
+        var SUPABASE_ANON_KEY = 'sb_publishable_K9YTnlJQrq_9IydySW74hw_ao0kjbRY';
+        var WHATSAPP_PHONE = '50239581990';
+        var DEFAULT_TITLE = 'Rifa Glock 17 Gen 6 Austria';
+        var POLL_INTERVAL_MS = 30000;
+
+        var gridEl, titleEl, statsEl;
+        var isFetching = false;
+        var pollTimerId = null;
+        var lastSignature = '';
+
+        function padNumber(num, length) {
+          var str = String(num);
+          while (str.length < length) {
+            str = '0' + str;
+          }
+          return str;
+        }
+
+        function isRaffleCandidate(obj) {
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+          if (obj.activa === false) return false;
+          return Boolean(
+            typeof obj.descripcion === 'string' ||
+            typeof obj.nombre === 'string' ||
+            typeof obj.titulo === 'string' ||
+            (obj.reservados && typeof obj.reservados === 'object') ||
+            Array.isArray(obj.numeros) ||
+            Array.isArray(obj.estados) ||
+            Array.isArray(obj.lista) ||
+            Array.isArray(obj.items) ||
+            Number.isFinite(Number(obj.hastaNum)) ||
+            Number.isFinite(Number(obj.desdeNum))
+          );
+        }
+
+        function isOccupiedFlag(val) {
+          if (val === true) return true;
+          if (typeof val === 'string') {
+            var norm = val.trim().toLowerCase();
+            return (
+              norm === 'true' ||
+              norm === 'reservado' ||
+              norm === 'vendido' ||
+              norm === 'pagado' ||
+              norm === 'ocupado' ||
+              norm === 'apartado'
+            );
+          }
+          if (val && typeof val === 'object') {
+            return Boolean(
+              val.reservado ||
+              val.vendido ||
+              val.pagado ||
+              val.ocupado ||
+              val.apartado ||
+              isOccupiedFlag(val.estado) ||
+              isOccupiedFlag(val.status)
+            );
+          }
+          return false;
+        }
+
+        function markReservedKey(reservedMap, rawKey, padLength) {
+          if (rawKey === undefined || rawKey === null) return;
+          var keyStr = String(rawKey).trim();
+          if (!keyStr) return;
+          reservedMap[keyStr] = true;
+          var parsedInt = parseInt(keyStr, 10);
+          if (!isNaN(parsedInt)) {
+            reservedMap[String(parsedInt)] = true;
+            reservedMap[padNumber(parsedInt, padLength)] = true;
+          }
+        }
+
+        function extractRaffleFromPayload(payload, depth) {
+          if (!payload || typeof payload !== 'object') return null;
+          var currentDepth = typeof depth === 'number' ? depth : 0;
+          if (currentDepth > 4) return null;
+
+          if (Array.isArray(payload.rifas)) {
+            for (var i = 0; i < payload.rifas.length; i++) {
+              var item = payload.rifas[i];
+              if (item && typeof item === 'object' && item.activa !== false && isRaffleCandidate(item)) {
+                return item;
+              }
+            }
+          }
+
+          if (payload.rifaActiva && typeof payload.rifaActiva === 'object' && payload.rifaActiva.activa !== false) {
+            if (isRaffleCandidate(payload.rifaActiva)) return payload.rifaActiva;
+          }
+
+          if (payload.rifa && typeof payload.rifa === 'object' && payload.rifa.activa !== false) {
+            if (isRaffleCandidate(payload.rifa)) return payload.rifa;
+          }
+
+          if (isRaffleCandidate(payload)) {
+            return payload;
+          }
+
+          var keys = Object.keys(payload);
+          for (var k = 0; k < keys.length; k++) {
+            var key = keys[k];
+            var child = payload[key];
+            if (typeof child === 'string' && (child.trim().charAt(0) === '{' || child.trim().charAt(0) === '[')) {
+              try {
+                child = JSON.parse(child);
+              } catch (e) {
+                child = null;
+              }
+            }
+            if (!child || typeof child !== 'object') continue;
+            if (child.activa === false) continue;
+
+            if (Array.isArray(child)) {
+              for (var idx = 0; idx < child.length; idx++) {
+                var nested = extractRaffleFromPayload(child[idx], currentDepth + 1);
+                if (nested) return nested;
+              }
+            } else {
+              var found = extractRaffleFromPayload(child, currentDepth + 1);
+              if (found) return found;
+            }
+          }
+
+          return null;
+        }
+
+        function parseDatosField(rawDatos) {
+          if (!rawDatos) return null;
+          if (typeof rawDatos === 'string') {
+            try {
+              return JSON.parse(rawDatos);
+            } catch (e) {
+              return null;
+            }
+          }
+          if (typeof rawDatos === 'object') return rawDatos;
+          return null;
+        }
+
+        function findRaffleInRows(rows) {
+          if (!Array.isArray(rows) || rows.length === 0) return null;
+
+          var prioritized = [];
+          var secondary = [];
+
+          for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            if (!row || typeof row !== 'object') continue;
+            var clave = typeof row.clave === 'string' ? row.clave.toLowerCase() : '';
+            var datos = parseDatosField(row.datos);
+            if (!datos || typeof datos !== 'object') continue;
+
+            if (clave.indexOf('rifa') !== -1) {
+              prioritized.push(datos);
+            } else {
+              secondary.push(datos);
+            }
+          }
+
+          var ordered = prioritized.concat(secondary);
+          for (var j = 0; j < ordered.length; j++) {
+            var extracted = extractRaffleFromPayload(ordered[j], 0);
+            if (extracted) return extracted;
+          }
+          return null;
+        }
+
+        function sanitizeRaffleState(raw) {
+          var rawTitle = raw && (
+            (typeof raw.descripcion === 'string' && raw.descripcion.trim()) ||
+            (typeof raw.nombre === 'string' && raw.nombre.trim()) ||
+            (typeof raw.titulo === 'string' && raw.titulo.trim())
+          );
+          var descripcion = rawTitle ? rawTitle : DEFAULT_TITLE;
+
+          var desdeNum = (raw && Number.isFinite(Number(raw.desdeNum))) ? parseInt(raw.desdeNum, 10) : 0;
+          var hastaNum = (raw && Number.isFinite(Number(raw.hastaNum))) ? parseInt(raw.hastaNum, 10) : 99;
+          if (!Number.isFinite(desdeNum) || !Number.isFinite(hastaNum) || hastaNum < desdeNum) {
+            desdeNum = 0;
+            hastaNum = 99;
+          }
+
+          var padLength = (raw && Number.isFinite(Number(raw.padLength)) && Number(raw.padLength) > 0)
+            ? parseInt(raw.padLength, 10)
+            : Math.max(2, String(Math.abs(hastaNum)).length);
+
+          var reservedMap = Object.create(null);
+
+          if (raw && raw.reservados && typeof raw.reservados === 'object') {
+            if (Array.isArray(raw.reservados)) {
+              raw.reservados.forEach(function (entry, idx) {
+                if (typeof entry === 'string' || typeof entry === 'number') {
+                  markReservedKey(reservedMap, entry, padLength);
+                } else if (entry && typeof entry === 'object') {
+                  if (entry.reservado === false || entry.vendido === false || entry.pagado === false || entry.ocupado === false) {
+                    return;
+                  }
+                  markReservedKey(
+                    reservedMap,
+                    entry.numero !== undefined ? entry.numero : (entry.num !== undefined ? entry.num : (desdeNum + idx)),
+                    padLength
+                  );
+                }
+              });
+            } else {
+              Object.keys(raw.reservados).forEach(function (key) {
+                var val = raw.reservados[key];
+                if (val === false || val === null || val === undefined) return;
+                if (typeof val === 'object' && (val.reservado === false || val.vendido === false || val.pagado === false || val.ocupado === false)) {
+                  return;
+                }
+                markReservedKey(reservedMap, key, padLength);
+              });
+            }
+          }
+
+          var arrayCandidates = [raw && raw.numeros, raw && raw.estados, raw && raw.lista, raw && raw.items];
+          arrayCandidates.forEach(function (arr) {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(function (entry, idx) {
+              if (!entry || typeof entry !== 'object') return;
+              if (!isOccupiedFlag(entry)) return;
+              var numKey = (entry.numero !== undefined && entry.numero !== null)
+                ? entry.numero
+                : (entry.num !== undefined && entry.num !== null ? entry.num : (desdeNum + idx));
+              markReservedKey(reservedMap, numKey, padLength);
+            });
+          });
+
+          var sortedKeys = Object.keys(reservedMap).sort();
+          var signature = descripcion + '|' + desdeNum + '|' + hastaNum + '|' + padLength + '|' + sortedKeys.join(',');
+
+          return {
+            descripcion: descripcion,
+            desdeNum: desdeNum,
+            hastaNum: hastaNum,
+            padLength: padLength,
+            reservedMap: reservedMap,
+            signature: signature
+          };
+        }
+
+        function buildWhatsAppUrl(formattedNum, raffleTitle) {
+          var message = 'Hola, me interesa apartar el número *' + formattedNum + '* para la *' + raffleTitle + '* de Sol Accesorios. ¿Está disponible para confirmar mi participación?';
+          return 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + encodeURIComponent(message);
+        }
+
+        function render(state, force) {
+          if (!gridEl) return;
+          if (!force && state.signature === lastSignature) return;
+          lastSignature = state.signature;
+
+          if (titleEl) {
+            titleEl.textContent = state.descripcion;
+          }
+
+          var fragment = document.createDocumentFragment();
+          var totalCount = 0;
+          var availableCount = 0;
+
+          for (var n = state.desdeNum; n <= state.hastaNum; n++) {
+            totalCount++;
+            var label = padNumber(n, state.padLength);
+            var isReserved = Boolean(state.reservedMap[label] || state.reservedMap[String(n)]);
+
+            if (isReserved) {
+              var takenCell = document.createElement('span');
+              takenCell.className = 'raffle-cell raffle-cell--taken';
+              takenCell.setAttribute('role', 'listitem');
+              takenCell.setAttribute('aria-label', 'Número no disponible');
+              takenCell.setAttribute('aria-disabled', 'true');
+              fragment.appendChild(takenCell);
+            } else {
+              availableCount++;
+              var linkCell = document.createElement('a');
+              linkCell.className = 'raffle-cell raffle-cell--available';
+              linkCell.setAttribute('role', 'listitem');
+              linkCell.href = buildWhatsAppUrl(label, state.descripcion);
+              linkCell.target = '_blank';
+              linkCell.rel = 'noopener noreferrer';
+              linkCell.textContent = label;
+              linkCell.setAttribute('aria-label', 'Número ' + label + ' disponible. Clic para apartar por WhatsApp');
+              fragment.appendChild(linkCell);
+            }
+          }
+
+          gridEl.innerHTML = '';
+          gridEl.appendChild(fragment);
+
+          if (statsEl) {
+            statsEl.innerHTML = 'Disponibles: <strong>' + availableCount + '</strong> de <strong>' + totalCount + '</strong> números';
+          }
+        }
+
+        function isMediaBusy() {
+          if (Lightbox.isOpen()) return true;
+          var videos = document.querySelectorAll('video');
+          for (var i = 0; i < videos.length; i++) {
+            if (!videos[i].paused && !videos[i].ended) return true;
+          }
+          return false;
+        }
+
+        function fetchSgiEstadoModulos() {
+          if (isFetching) return Promise.resolve(null);
+          isFetching = true;
+
+          var url = SUPABASE_URL + '/rest/v1/sgi_estado_modulos?select=clave,datos,updated_at';
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+          return fetch(url, {
+            method: 'GET',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+              'Accept': 'application/json'
+            },
+            signal: controller ? controller.signal : undefined
+          }).then(function (response) {
+            if (timeoutId) clearTimeout(timeoutId);
+            if (!response.ok) return null;
+            return response.json();
+          }).then(function (rows) {
+            return findRaffleInRows(rows);
+          }).catch(function () {
+            if (timeoutId) clearTimeout(timeoutId);
+            return null;
+          }).finally(function () {
+            isFetching = false;
+          });
+        }
+
+        function syncFromRemote() {
+          if (isMediaBusy()) return;
+          fetchSgiEstadoModulos().then(function (remoteRaffle) {
+            if (remoteRaffle && !isMediaBusy()) {
+              render(sanitizeRaffleState(remoteRaffle), false);
+            }
+          }).catch(function () {
+            /* Mantiene estado actual sin interrumpir la página */
+          });
+        }
+
+        function startPolling() {
+          if (pollTimerId !== null) {
+            clearInterval(pollTimerId);
+          }
+          pollTimerId = setInterval(function () {
+            if (document.visibilityState === 'hidden') return;
+            syncFromRemote();
+          }, POLL_INTERVAL_MS);
+
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+              syncFromRemote();
+            }
+          });
+        }
+
+        function init() {
+          gridEl = document.getElementById('raffleGrid');
+          titleEl = document.getElementById('raffleBoardTitle');
+          statsEl = document.getElementById('raffleBoardStats');
+          if (!gridEl) return;
+
+          render(sanitizeRaffleState(null), true);
+          syncFromRemote();
+          startPolling();
+        }
+
+        return { init: init };
+      })();
+
+      /* =========================================================
+       * 5) INICIALIZACIÓN
        * ========================================================= */
       function init() {
         Lightbox.init();
+        RaffleBoard.init();
         var tracks = document.querySelectorAll('.gallery-track[data-base]');
         tracks.forEach(buildGallery);
       }
