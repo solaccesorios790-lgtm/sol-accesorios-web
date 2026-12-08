@@ -37,8 +37,8 @@
 
     /* ========== HERO ========== */
     .product-header {
-      text-align: center; margin-bottom: 3.5rem;
-      padding-bottom: 2.5rem; border-bottom: 1px solid #1f1f1f;
+      text-align: center; margin-bottom: 2.5rem;
+      padding-bottom: 2rem; border-bottom: 1px solid #1f1f1f;
     }
     .product-header .platform-tag {
       display: inline-block; font-size: 0.7rem;
@@ -165,6 +165,7 @@
     .product-body .product-description {
       font-size: 0.92rem; color: #b0b0b0; font-weight: 300;
       line-height: 1.7; margin-bottom: 1.25rem;
+      white-space: pre-line;
     }
     .spec-list {
       list-style: none; margin-bottom: 1.75rem;
@@ -221,6 +222,24 @@
       background-color: #d8d8d8;
       box-shadow: 0 0 14px rgba(255,255,255,0.45);
     }
+
+    /* Miniatura dentro del tablero */
+    .raffle-board__mini-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .raffle-board__mini-wrap[hidden] { display: none !important; }
+    .raffle-board__mini {
+      max-width: 240px;
+      max-height: 150px;
+      object-fit: contain;
+      border-radius: 4px;
+      border: 1px solid #2a2a2a;
+      background: #0d0d0d;
+      display: block;
+    }
+
     .raffle-board__header {
       display: flex;
       flex-direction: column;
@@ -230,6 +249,7 @@
       padding-bottom: 1.35rem;
       margin-bottom: 1.5rem;
       border-bottom: 1px solid #1f1f1f;
+      position: relative;
     }
     .raffle-board__tag {
       display: inline-block;
@@ -242,6 +262,7 @@
       border: 1px solid #2a2a2a;
       border-radius: 2px;
     }
+    .raffle-board__tag[hidden] { display: none !important; }
     .raffle-board__title {
       font-size: clamp(1.15rem, 2.4vw, 1.45rem);
       font-weight: 600;
@@ -249,6 +270,22 @@
       letter-spacing: 0.03em;
       text-transform: uppercase;
       line-height: 1.25;
+    }
+    .raffle-board__modo {
+      max-width: 640px;
+      font-size: 0.82rem;
+      font-weight: 300;
+      color: #b8b8b8;
+      line-height: 1.6;
+      margin-top: 0.25rem;
+    }
+    .raffle-board__modo[hidden] { display: none !important; }
+    .raffle-board__precio {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #d8d8d8;
+      letter-spacing: 0.04em;
+      margin-top: 0.35rem;
     }
     .raffle-board__legend {
       display: flex;
@@ -297,6 +334,27 @@
       color: #ffffff;
       font-weight: 600;
     }
+    .raffle-board__mini-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background-color: #1a1a1a;
+      color: #b0b0b0;
+      border: 1px solid #3a3a3a;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.55rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .raffle-board__mini-toggle:hover {
+      background-color: #2a2a2a;
+      color: #ffffff;
+      border-color: #6a6a6a;
+    }
+    .raffle-board__mini-toggle[hidden] { display: none !important; }
 
     .raffle-grid {
       display: grid;
@@ -674,7 +732,7 @@
     @media (max-width: 768px) {
       body { padding: 1.75rem 1rem 6rem; }
       .back-link { margin-bottom: 2rem; font-size: 0.7rem; }
-      .product-header { margin-bottom: 2.5rem; padding-bottom: 1.75rem; }
+      .product-header { margin-bottom: 2rem; padding-bottom: 1.5rem; }
       .product-header h1 { font-size: 1.5rem; }
       .product-body { padding: 1.4rem 1.35rem 1.6rem; }
       .product-body h2 { font-size: 1.2rem; }
@@ -683,6 +741,7 @@
       .raffle-board { padding: 1.5rem 1rem 1.4rem; }
       .raffle-grid { gap: 0.32rem; }
       .raffle-cell { min-height: 34px; font-size: 0.72rem; }
+      .raffle-board__mini { max-width: 200px; max-height: 130px; }
       .previous-section { margin-top: 3rem; padding-top: 2.25rem; }
       .previous-card-link__body { padding: 1.75rem 1.4rem; }
       .whatsapp-float {
@@ -713,6 +772,7 @@
       .raffle-cell { min-height: 29px; font-size: 0.65rem; letter-spacing: 0; }
       .raffle-cell--taken::after { font-size: 0.62rem; }
       .raffle-board__fortune { font-size: 0.8rem; }
+      .raffle-board__mini { max-width: 160px; max-height: 110px; }
       .previous-card-link__body { padding: 1.5rem 1.2rem; }
       .previous-card-link__cta { font-size: 0.66rem; padding: 0.75rem 1.15rem; }
       .whatsapp-float {
@@ -744,66 +804,32 @@
       <span class="arrow">←</span> Volver al catálogo de accesorios
     </a>
 
-    <!-- ===================================================================== -->
-    <!-- COPIAR DE AQUÍ HASTA AQUÍ (PARA PASAR A RIFAS ANTERIORES AL CERRAR)  -->
-    <!-- ===================================================================== -->
     <!-- ============================================================ -->
-    <!-- INICIO RIFA ACTIVA (EDITAR SOLO ESTA SECCIÓN EN CADA RIFA)    -->
+    <!-- RIFA ACTIVA (se alimenta dinámicamente de sgi_estado_modulos) -->
     <!-- ============================================================ -->
+
     <header class="product-header">
-      <span class="platform-tag">Sorteo Activo · Lotería Santa Lucía</span>
-      <h1>Glock 17 Gen 6 Austria</h1>
-      <p class="platform-desc">
+      <span class="platform-tag" id="heroPlatformTag">Sorteo Activo · Lotería Santa Lucía</span>
+      <h1 id="heroTitle">Glock 17 Gen 6 Austria</h1>
+      <p class="platform-desc" id="heroDesc">
         Pistola de servicio de última generación fabricada en Austria. Nueva, ideal para defensa, deporte y colección. Participa en una dinámica totalmente transparente basada en las últimas dos cifras del premio mayor de Lotería Santa Lucía.
       </p>
     </header>
 
     <section class="products-section" aria-label="Rifa activa">
 
-      <!-- ===================== TARJETA RIFA ACTIVA ===================== -->
-      <article class="product-card">
-        <div class="product-gallery">
-          <!-- NOMBRE DE IMAGEN DE PRESENTACIÓN: cambiar aquí al pasar a rifas anteriores -->
-          <!-- Los medios se leen automáticamente como 1.jpg, 2.jpg, 3.mp4, 4.png, etc. -->
-          <div class="gallery-track"
-               role="region"
-               aria-label="Galería Glock 17 Gen 6 Austria"
-               data-base="img/"
-               data-alt-prefix="Glock 17 Gen 6 Austria — vista"
-               data-max="6"></div>
-          <span class="gallery-hint" hidden>Desliza →</span>
-        </div>
-
-        <div class="product-body">
-          <p class="product-category">Rifa Activa · Arma de Grado Armero</p>
-          <h2>Glock 17 Gen 6 Austria</h2>
-          <p class="product-description">
-            La Glock 17 Gen 6 es una pistola de servicio de última generación fabricada en Austria. Nueva de fábrica, representa la evolución más reciente de la plataforma Glock, combinando la legendaria fiabilidad austriaca con mejoras ergonómicas y de precisión. Ideal para defensa, deporte y colección. Participa en una dinámica transparente basada en las últimas dos cifras del premio mayor de Lotería Santa Lucía.
-          </p>
-          <ul class="spec-list">
-            <li><strong>Marca y Origen:</strong> Glock Ges.m.b.H. — Fabricación Austriaca (Austria).</li>
-            <li><strong>Calibre:</strong> 9x19 mm Parabellum.</li>
-            <li><strong>Sistema de disparo:</strong> Safe Action® (aguja lanzada de última generación).</li>
-            <li><strong>Capacidad de cargador:</strong> 17+1 cartuchos estándar.</li>
-            <li><strong>Cañón:</strong> Glock Marksman Barrel (GMB) de alta precisión (~114 mm / 4.49").</li>
-            <li><strong>Armazón y Corredera:</strong> Polímero reforzado de alta resistencia con ergonomía mejorada y corredera con acabado nDLC anti-corrosión y estrías delanteras/traseras.</li>
-            <li><strong>Dinámica del sorteo:</strong> Juega con los últimos 2 dígitos de Lotería Santa Lucía (fecha por confirmar al agotarse los números).</li>
-          </ul>
-
-          <!-- LINEA GANADOR (BORRAR <! - - Y - - > PARA ACTIVAR): <span class="winner-badge">NÚMERO GANADOR: XX</span> -->
-
-          <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesa%20participar%20en%20la%20rifa%20de%20la%20Glock%2017%20Gen%206%20Austria.%20%C2%BFPodr%C3%ADan%20enviarme%20el%20listado%20de%20n%C3%BAmeros%20disponibles%3F"
-             target="_blank" rel="noopener noreferrer" class="product-action">
-            Preguntar Números Disponibles <span class="action-arrow">→</span>
-          </a>
-        </div>
-      </article>
-
-      <!-- ===================== TABLERO PÚBLICO DE NÚMEROS ===================== -->
+      <!-- ===================== TABLERO PÚBLICO DE NÚMEROS (ARRIBA) ===================== -->
       <section class="raffle-board" aria-labelledby="raffleBoardTitle">
+        <!-- Miniatura dentro del tablero -->
+        <div class="raffle-board__mini-wrap" id="raffleMiniWrap" hidden>
+          <img id="raffleMini" class="raffle-board__mini" alt="Miniatura del premio" />
+        </div>
+
         <header class="raffle-board__header">
-          <span class="raffle-board__tag">Tablero en Tiempo Real</span>
+          <span class="raffle-board__tag" id="raffleBoardTag" hidden>Tablero en Tiempo Real</span>
           <h2 class="raffle-board__title" id="raffleBoardTitle">Rifa Glock 17 Gen 6 Austria</h2>
+          <p class="raffle-board__modo" id="raffleBoardModo" hidden></p>
+          <p class="raffle-board__precio" id="raffleBoardPrecio">Precio: Q 0.00</p>
           <p class="raffle-board__stats" id="raffleBoardStats">Cargando disponibilidad…</p>
           <div class="raffle-board__legend" aria-hidden="true">
             <span class="raffle-legend-item">
@@ -813,6 +839,7 @@
               <span class="raffle-legend-swatch raffle-legend-swatch--taken">✕</span> Reservado / Vendido
             </span>
           </div>
+          <button type="button" class="raffle-board__mini-toggle" id="raffleMiniToggle" hidden>Ocultar miniatura</button>
         </header>
 
         <div class="raffle-grid" id="raffleGrid" role="list" aria-label="Números de la rifa"></div>
@@ -823,16 +850,48 @@
         </footer>
       </section>
 
+      <!-- ===================== FICHA DEL ARTÍCULO (DEBAJO DEL TABLERO) ===================== -->
+      <article class="product-card" id="productCard" aria-label="Ficha del premio">
+        <div class="product-gallery">
+          <div class="gallery-track" id="remoteGalleryTrack"
+               role="region"
+               aria-label="Galería del premio"></div>
+          <div class="gallery-track" id="fallbackGalleryTrack"
+               role="region"
+               aria-label="Galería Glock 17 Gen 6 Austria"
+               data-base="img/"
+               data-alt-prefix="Glock 17 Gen 6 Austria — vista"
+               data-max="6"></div>
+          <span class="gallery-hint" hidden>Desliza →</span>
+        </div>
+
+        <div class="product-body">
+          <p class="product-category" id="productCategory">Rifa Activa · Arma de Grado Armero</p>
+          <h2 id="productTitle">Glock 17 Gen 6 Austria</h2>
+          <p class="product-description" id="productDescription">
+            La Glock 17 Gen 6 es una pistola de servicio de última generación fabricada en Austria. Nueva de fábrica, representa la evolución más reciente de la plataforma Glock, combinando la legendaria fiabilidad austriaca con mejoras ergonómicas y de precisión. Ideal para defensa, deporte y colección. Participa en una dinámica transparente basada en las últimas dos cifras del premio mayor de Lotería Santa Lucía.
+          </p>
+          <ul class="spec-list" id="productSpecs">
+            <li><strong>Marca y Origen:</strong> Glock Ges.m.b.H. — Fabricación Austriaca (Austria).</li>
+            <li><strong>Calibre:</strong> 9x19 mm Parabellum.</li>
+            <li><strong>Sistema de disparo:</strong> Safe Action® (aguja lanzada de última generación).</li>
+            <li><strong>Capacidad de cargador:</strong> 17+1 cartuchos estándar.</li>
+            <li><strong>Cañón:</strong> Glock Marksman Barrel (GMB) de alta precisión (~114 mm / 4.49").</li>
+            <li><strong>Armazón y Corredera:</strong> Polímero reforzado de alta resistencia con ergonomía mejorada y corredera con acabado nDLC anti-corrosión y estrías delanteras/traseras.</li>
+            <li><strong>Dinámica del sorteo:</strong> Juega con los últimos 2 dígitos de Lotería Santa Lucía (fecha por confirmar al agotarse los números).</li>
+          </ul>
+
+          <a href="https://wa.me/50239581990?text=Hola%2C%20me%20interesa%20participar%20en%20la%20rifa%20de%20la%20Glock%2017%20Gen%206%20Austria.%20%C2%BFPodr%C3%ADan%20enviarme%20el%20listado%20de%20n%C3%BAmeros%20disponibles%3F"
+             target="_blank" rel="noopener noreferrer" class="product-action" id="productAction">
+            Preguntar Números Disponibles <span class="action-arrow">→</span>
+          </a>
+        </div>
+      </article>
+
     </section>
-    <!-- ============================================================ -->
-    <!-- FIN RIFA ACTIVA                                               -->
-    <!-- ============================================================ -->
-    <!-- ===================================================================== -->
-    <!-- HASTA AQUÍ COPIAR                                                     -->
-    <!-- ===================================================================== -->
 
     <!-- ============================================================ -->
-    <!-- INICIO RIFAS ANTERIORES                                       -->
+    <!-- RIFAS ANTERIORES                                              -->
     <!-- ============================================================ -->
     <section class="previous-section" aria-label="Rifas anteriores">
       <a href="rifas-anteriores.html" class="previous-card-link">
@@ -848,9 +907,6 @@
         </div>
       </a>
     </section>
-    <!-- ============================================================ -->
-    <!-- FIN RIFAS ANTERIORES                                          -->
-    <!-- ============================================================ -->
 
     <footer class="page-footer">
       Sol Accesorios — Innovación, Precisión y Calidad de Grado Armero
@@ -893,8 +949,24 @@
       var VID_EXTS = ['mp4', 'webm'];
       var MEDIA_EXTS = IMG_EXTS.concat(VID_EXTS);
 
+      var SUPABASE_URL = 'https://uoaflvhdlhfedoaszqbg.supabase.co';
+      var SUPABASE_ANON_KEY = 'sb_publishable_K9YTnlJQrq_9IydySW74hw_ao0kjbRY';
+      var WHATSAPP_PHONE = '50239581990';
+      var POLL_INTERVAL_MS = 30000;
+
+      var FALLBACK = {
+        titulo: 'Glock 17 Gen 6 Austria',
+        etiqueta: 'Sorteo Activo · Lotería Santa Lucía',
+        descripcion: 'Participa en una dinámica totalmente transparente basada en las últimas dos cifras del premio mayor de Lotería Santa Lucía.',
+        modoSorteo: 'La rifa se hará al vender todos los números; para el premio se tomarán en cuenta los últimos números de Lotería Santa Lucía.',
+        descripcionDetallada: 'La Glock 17 Gen 6 es una pistola de servicio de última generación fabricada en Austria. Nueva de fábrica, representa la evolución más reciente de la plataforma Glock, combinando la legendaria fiabilidad austriaca con mejoras ergonómicas y de precisión. Ideal para defensa, deporte y colección.',
+        especificaciones: 'Marca y Origen: Glock Ges.m.b.H. — Fabricación Austriaca (Austria).\nCalibre: 9x19 mm Parabellum.\nSistema de disparo: Safe Action® (aguja lanzada de última generación).\nCapacidad de cargador: 17+1 cartuchos estándar.\nCañón: Glock Marksman Barrel (GMB) de alta precisión (~114 mm / 4.49").\nArmazón y Corredera: Polímero reforzado de alta resistencia con ergonomía mejorada y corredera con acabado nDLC anti-corrosión y estrías delanteras/traseras.',
+        categoria: 'Rifa Activa · Arma de Grado Armero',
+        costoNumero: 0
+      };
+
       /* =========================================================
-       * 1) PROBES
+       * 1) PROBES (para fallback img/)
        * ========================================================= */
       function probeImage(url) {
         return new Promise(function (resolve) {
@@ -939,7 +1011,6 @@
         return probeImage(url);
       }
 
-      /* ---------- Numeración simple: base + n + "." + ext ---------- */
       function findMediaForIndex(base, n) {
         return MEDIA_EXTS.reduce(function (acc, ext) {
           return acc.then(function (found) {
@@ -950,12 +1021,51 @@
       }
 
       /* =========================================================
-       * 2) LIGHTBOX (imágenes + videos, navegación, teclado, swipe)
+       * 2) HELPERS SEGUROS
+       * ========================================================= */
+      function padNumber(num, length) {
+        var str = String(num);
+        while (str.length < length) {
+          str = '0' + str;
+        }
+        return str;
+      }
+
+      function escapeText(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatQ(n) {
+        var num = Number(n);
+        return isFinite(num) ? num.toFixed(2) : '0.00';
+      }
+
+      function isSafeImgSrc(src) {
+        if (typeof src !== 'string') return false;
+        var s = src.trim();
+        if (!s) return false;
+        if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return true;
+        if (/^https?:\/\//i.test(s)) return true;
+        return false;
+      }
+
+      function safeImgSrc(src) {
+        return isSafeImgSrc(src) ? String(src).trim() : '';
+      }
+
+      /* =========================================================
+       * 3) LIGHTBOX (imágenes + videos, navegación, teclado, swipe)
        * ========================================================= */
       var Lightbox = (function () {
         var root, stage, figure, imgEl, videoEl, counterEl, closeBtn, prevBtn, nextBtn;
         var lastFocused = null;
-        var itemList = []; // {type, url, alt}
+        var itemList = [];
         var currentIndex = 0;
 
         var touch = {
@@ -1093,7 +1203,6 @@
           if (e.target === root || e.target === stage) close();
         }
 
-        /* -------- Touch / Swipe (ignora controles de video) -------- */
         function isOnVideoControls(e) {
           if (!e.target) return false;
           if (e.target === videoEl || (videoEl.contains && videoEl.contains(e.target))) {
@@ -1218,9 +1327,9 @@
       })();
 
       /* =========================================================
-       * 3) CONSTRUCCIÓN DE GALERÍA (imágenes + videos)
+       * 4) CONSTRUCCIÓN DE GALERÍA FALLBACK (img/)
        * ========================================================= */
-      function buildGallery(track) {
+      function buildFallbackGallery(track) {
         var base = track.getAttribute('data-base');
         var max = parseInt(track.getAttribute('data-max') || '6', 10);
         var altPrefix = track.getAttribute('data-alt-prefix') || 'Vista';
@@ -1320,40 +1429,105 @@
       }
 
       /* =========================================================
-       * 4) TABLERO PÚBLICO DE NÚMEROS (SGI_ESTADO_MODULOS SOLO LECTURA)
+       * 5) GALERÍA REMOTA (desde galeriaDataUrls)
+       * ========================================================= */
+      function renderRemoteGallery(urls) {
+        var track = document.getElementById('remoteGalleryTrack');
+        var fallback = document.getElementById('fallbackGalleryTrack');
+        var hint = document.querySelector('.gallery-hint');
+        if (!track || !fallback) return;
+
+        var list = Array.isArray(urls) ? urls.map(safeImgSrc).filter(Boolean) : [];
+
+        track.innerHTML = '';
+
+        if (!list.length) {
+          track.hidden = true;
+          fallback.hidden = false;
+          if (hint) {
+            hint.hidden = true;
+            hint.style.display = 'none';
+          }
+          return;
+        }
+
+        track.hidden = false;
+        fallback.hidden = true;
+
+        var mediaItems = [];
+        var validSlides = 0;
+
+        list.forEach(function (url, idx) {
+          var item = { type: 'image', url: url, alt: 'Vista ' + (idx + 1) };
+          var mediaIndex = mediaItems.length;
+          mediaItems.push(item);
+
+          var slide = document.createElement('div');
+          slide.className = 'gallery-slide';
+
+          var img = document.createElement('img');
+          img.alt = item.alt;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.src = url;
+          img.classList.add('is-zoomable');
+          img.setAttribute('role', 'button');
+          img.setAttribute('tabindex', '0');
+          img.setAttribute('aria-label', 'Ampliar imagen: ' + item.alt);
+          img.addEventListener('error', function () {
+            slide.style.display = 'none';
+          });
+          img.addEventListener('click', function () {
+            Lightbox.open(mediaItems, mediaIndex);
+          });
+          img.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              Lightbox.open(mediaItems, mediaIndex);
+            }
+          });
+
+          slide.appendChild(img);
+          track.appendChild(slide);
+          validSlides++;
+        });
+
+        if (hint) {
+          if (validSlides >= 2) {
+            hint.hidden = false;
+            hint.style.display = '';
+          } else {
+            hint.hidden = true;
+            hint.style.display = 'none';
+          }
+        }
+      }
+
+      /* =========================================================
+       * 6) TABLERO PÚBLICO DE NÚMEROS (sgi_estado_modulos)
        * ========================================================= */
       var RaffleBoard = (function () {
-        var SUPABASE_URL = 'https://uoaflvhdlhfedoaszqbg.supabase.co';
-        var SUPABASE_ANON_KEY = 'sb_publishable_K9YTnlJQrq_9IydySW74hw_ao0kjbRY';
-        var WHATSAPP_PHONE = '50239581990';
-        var DEFAULT_TITLE = 'Rifa Glock 17 Gen 6 Austria';
-        var POLL_INTERVAL_MS = 30000;
+        var gridEl, titleEl, tagEl, modoEl, precioEl, statsEl;
+        var miniWrapEl, miniEl, miniToggleEl;
+        var heroTagEl, heroTitleEl, heroDescEl;
+        var productCatEl, productTitleEl, productDescEl, productSpecsEl, productActionEl;
 
-        var gridEl, titleEl, statsEl;
         var isFetching = false;
         var pollTimerId = null;
         var lastSignature = '';
+        var currentRaffle = null;
 
-        function padNumber(num, length) {
-          var str = String(num);
-          while (str.length < length) {
-            str = '0' + str;
-          }
-          return str;
-        }
+        var miniVisible = true;
 
         function isRaffleCandidate(obj) {
           if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
           if (obj.activa === false) return false;
           return Boolean(
             typeof obj.descripcion === 'string' ||
-            typeof obj.nombre === 'string' ||
             typeof obj.titulo === 'string' ||
+            typeof obj.nombre === 'string' ||
             (obj.reservados && typeof obj.reservados === 'object') ||
             Array.isArray(obj.numeros) ||
-            Array.isArray(obj.estados) ||
-            Array.isArray(obj.lista) ||
-            Array.isArray(obj.items) ||
             Number.isFinite(Number(obj.hastaNum)) ||
             Number.isFinite(Number(obj.desdeNum))
           );
@@ -1478,7 +1652,9 @@
             var datos = parseDatosField(row.datos);
             if (!datos || typeof datos !== 'object') continue;
 
-            if (clave.indexOf('rifa') !== -1) {
+            if (clave === 'rifas_publico') {
+              prioritized.unshift(datos);
+            } else if (clave.indexOf('rifa') !== -1) {
               prioritized.push(datos);
             } else {
               secondary.push(datos);
@@ -1494,12 +1670,18 @@
         }
 
         function sanitizeRaffleState(raw) {
-          var rawTitle = raw && (
-            (typeof raw.descripcion === 'string' && raw.descripcion.trim()) ||
-            (typeof raw.nombre === 'string' && raw.nombre.trim()) ||
-            (typeof raw.titulo === 'string' && raw.titulo.trim())
-          );
-          var descripcion = rawTitle ? rawTitle : DEFAULT_TITLE;
+          var titulo = (raw && typeof raw.titulo === 'string' && raw.titulo.trim()) ||
+                       (raw && typeof raw.descripcion === 'string' && raw.descripcion.trim()) ||
+                       (raw && typeof raw.nombre === 'string' && raw.nombre.trim()) ||
+                       FALLBACK.titulo;
+
+          var etiqueta = (raw && typeof raw.etiqueta === 'string' && raw.etiqueta.trim()) || FALLBACK.etiqueta;
+          var descripcion = (raw && typeof raw.descripcion === 'string' && raw.descripcion.trim()) || FALLBACK.descripcion;
+          var modoSorteo = (raw && typeof raw.modoSorteo === 'string' && raw.modoSorteo.trim()) || FALLBACK.modoSorteo;
+          var descripcionDetallada = (raw && typeof raw.descripcionDetallada === 'string' && raw.descripcionDetallada.trim()) || FALLBACK.descripcionDetallada;
+          var especificaciones = (raw && typeof raw.especificaciones === 'string' && raw.especificaciones.trim()) || FALLBACK.especificaciones;
+
+          var costoNumero = (raw && Number.isFinite(Number(raw.costoNumero))) ? Number(raw.costoNumero) : FALLBACK.costoNumero;
 
           var desdeNum = (raw && Number.isFinite(Number(raw.desdeNum))) ? parseInt(raw.desdeNum, 10) : 0;
           var hastaNum = (raw && Number.isFinite(Number(raw.hastaNum))) ? parseInt(raw.hastaNum, 10) : 99;
@@ -1542,27 +1724,29 @@
             }
           }
 
-          var arrayCandidates = [raw && raw.numeros, raw && raw.estados, raw && raw.lista, raw && raw.items];
-          arrayCandidates.forEach(function (arr) {
-            if (!Array.isArray(arr)) return;
-            arr.forEach(function (entry, idx) {
-              if (!entry || typeof entry !== 'object') return;
-              if (!isOccupiedFlag(entry)) return;
-              var numKey = (entry.numero !== undefined && entry.numero !== null)
-                ? entry.numero
-                : (entry.num !== undefined && entry.num !== null ? entry.num : (desdeNum + idx));
-              markReservedKey(reservedMap, numKey, padLength);
-            });
-          });
+          var miniRaw = raw && raw.miniaturaDataUrl;
+          var miniatura = safeImgSrc(miniRaw);
+
+          var galeriaRaw = (raw && Array.isArray(raw.galeriaDataUrls)) ? raw.galeriaDataUrls : [];
+          var galeria = galeriaRaw.map(safeImgSrc).filter(Boolean);
 
           var sortedKeys = Object.keys(reservedMap).sort();
-          var signature = descripcion + '|' + desdeNum + '|' + hastaNum + '|' + padLength + '|' + sortedKeys.join(',');
+          var signature = titulo + '|' + desdeNum + '|' + hastaNum + '|' + padLength +
+                          '|' + sortedKeys.join(',') + '|' + miniatura.length + '|' + galeria.length + '|' + costoNumero;
 
           return {
+            titulo: titulo,
+            etiqueta: etiqueta,
             descripcion: descripcion,
+            modoSorteo: modoSorteo,
+            descripcionDetallada: descripcionDetallada,
+            especificaciones: especificaciones,
+            costoNumero: costoNumero,
             desdeNum: desdeNum,
             hastaNum: hastaNum,
             padLength: padLength,
+            miniaturaDataUrl: miniatura,
+            galeriaDataUrls: galeria,
             reservedMap: reservedMap,
             signature: signature
           };
@@ -1573,14 +1757,83 @@
           return 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + encodeURIComponent(message);
         }
 
-        function render(state, force) {
-          if (!gridEl) return;
-          if (!force && state.signature === lastSignature) return;
-          lastSignature = state.signature;
-
-          if (titleEl) {
-            titleEl.textContent = state.descripcion;
+        function renderMiniatura(state) {
+          if (!miniWrapEl || !miniEl || !miniToggleEl) return;
+          if (state.miniaturaDataUrl) {
+            miniEl.src = state.miniaturaDataUrl;
+            miniWrapEl.hidden = !miniVisible;
+            miniToggleEl.hidden = false;
+            miniToggleEl.textContent = miniVisible ? 'Ocultar miniatura' : 'Mostrar miniatura';
+          } else {
+            miniEl.removeAttribute('src');
+            miniWrapEl.hidden = true;
+            miniToggleEl.hidden = true;
           }
+        }
+
+        function renderHeader(state) {
+          if (tagEl) {
+            if (state.etiqueta) {
+              tagEl.textContent = state.etiqueta;
+              tagEl.hidden = false;
+            } else {
+              tagEl.hidden = true;
+            }
+          }
+          if (titleEl) titleEl.textContent = state.titulo;
+          if (modoEl) {
+            if (state.modoSorteo) {
+              modoEl.textContent = state.modoSorteo;
+              modoEl.hidden = false;
+            } else {
+              modoEl.hidden = true;
+            }
+          }
+          if (precioEl) precioEl.textContent = 'Precio: Q ' + formatQ(state.costoNumero);
+        }
+
+        function renderFicha(state) {
+          if (heroTagEl && state.etiqueta) heroTagEl.textContent = state.etiqueta;
+          if (heroTitleEl) heroTitleEl.textContent = state.titulo;
+          if (heroDescEl) heroDescEl.textContent = state.descripcion;
+
+          if (productCatEl) productCatEl.textContent = FALLBACK.categoria;
+          if (productTitleEl) productTitleEl.textContent = state.titulo;
+          if (productDescEl) productDescEl.textContent = state.descripcionDetallada;
+
+          if (productSpecsEl) {
+            var lines = String(state.especificaciones || '').split(/\r?\n/).map(function (l) {
+              return l.trim();
+            }).filter(Boolean);
+
+            if (!lines.length) {
+              lines = FALLBACK.especificaciones.split(/\r?\n/);
+            }
+
+            var html = '';
+            lines.forEach(function (line) {
+              var idxColon = line.indexOf(':');
+              if (idxColon > 0 && idxColon < 60) {
+                var label = line.slice(0, idxColon).trim();
+                var value = line.slice(idxColon + 1).trim();
+                html += '<li><strong>' + escapeText(label) + ':</strong> ' + escapeText(value) + '</li>';
+              } else {
+                html += '<li>' + escapeText(line) + '</li>';
+              }
+            });
+            productSpecsEl.innerHTML = html;
+          }
+
+          if (productActionEl) {
+            var msg = 'Hola, me interesa participar en la rifa de la ' + state.titulo + '. ¿Podrían enviarme el listado de números disponibles?';
+            productActionEl.href = 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + encodeURIComponent(msg);
+          }
+
+          renderRemoteGallery(state.galeriaDataUrls);
+        }
+
+        function renderGrid(state) {
+          if (!gridEl) return;
 
           var fragment = document.createDocumentFragment();
           var totalCount = 0;
@@ -1603,7 +1856,7 @@
               var linkCell = document.createElement('a');
               linkCell.className = 'raffle-cell raffle-cell--available';
               linkCell.setAttribute('role', 'listitem');
-              linkCell.href = buildWhatsAppUrl(label, state.descripcion);
+              linkCell.href = buildWhatsAppUrl(label, state.titulo);
               linkCell.target = '_blank';
               linkCell.rel = 'noopener noreferrer';
               linkCell.textContent = label;
@@ -1618,6 +1871,17 @@
           if (statsEl) {
             statsEl.innerHTML = 'Disponibles: <strong>' + availableCount + '</strong> de <strong>' + totalCount + '</strong> números';
           }
+        }
+
+        function render(state, force) {
+          if (!force && state.signature === lastSignature) return;
+          lastSignature = state.signature;
+          currentRaffle = state;
+
+          renderHeader(state);
+          renderMiniatura(state);
+          renderGrid(state);
+          renderFicha(state);
         }
 
         function isMediaBusy() {
@@ -1686,13 +1950,40 @@
           });
         }
 
+        function bindMiniToggle() {
+          if (!miniToggleEl) return;
+          miniToggleEl.addEventListener('click', function () {
+            miniVisible = !miniVisible;
+            if (currentRaffle) renderMiniatura(currentRaffle);
+          });
+        }
+
         function init() {
           gridEl = document.getElementById('raffleGrid');
           titleEl = document.getElementById('raffleBoardTitle');
+          tagEl = document.getElementById('raffleBoardTag');
+          modoEl = document.getElementById('raffleBoardModo');
+          precioEl = document.getElementById('raffleBoardPrecio');
           statsEl = document.getElementById('raffleBoardStats');
+          miniWrapEl = document.getElementById('raffleMiniWrap');
+          miniEl = document.getElementById('raffleMini');
+          miniToggleEl = document.getElementById('raffleMiniToggle');
+          heroTagEl = document.getElementById('heroPlatformTag');
+          heroTitleEl = document.getElementById('heroTitle');
+          heroDescEl = document.getElementById('heroDesc');
+          productCatEl = document.getElementById('productCategory');
+          productTitleEl = document.getElementById('productTitle');
+          productDescEl = document.getElementById('productDescription');
+          productSpecsEl = document.getElementById('productSpecs');
+          productActionEl = document.getElementById('productAction');
+
           if (!gridEl) return;
 
-          render(sanitizeRaffleState(null), true);
+          bindMiniToggle();
+
+          // Render inicial con datos de respaldo
+          var initial = sanitizeRaffleState(null);
+          render(initial, true);
           syncFromRemote();
           startPolling();
         }
@@ -1701,13 +1992,18 @@
       })();
 
       /* =========================================================
-       * 5) INICIALIZACIÓN
+       * 7) INICIALIZACIÓN
        * ========================================================= */
       function init() {
         Lightbox.init();
+
+        // Galería fallback con img/
+        var fallbackTrack = document.getElementById('fallbackGalleryTrack');
+        if (fallbackTrack) {
+          buildFallbackGallery(fallbackTrack);
+        }
+
         RaffleBoard.init();
-        var tracks = document.querySelectorAll('.gallery-track[data-base]');
-        tracks.forEach(buildGallery);
       }
 
       if (document.readyState === 'loading') {
