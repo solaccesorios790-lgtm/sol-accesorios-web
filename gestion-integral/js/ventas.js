@@ -1,14 +1,27 @@
 /* ============================================================
    MÓDULO VENTAS - SISTEMA DE GESTIÓN INTEGRAL (SGI)
    Archivo: gestion-integral/js/ventas.js
-   v2.1 - Extraído de sgi.js v5.2
+   v2.2 - Extraído de sgi.js v5.2
           + nuevos estados de diseño/CAM
           + selector de producto desde appState.stock
           + referencia stockId / codigoProducto / stockDisponible por ítem
-          + NUEVO: invitación al sitio web oficial al final de los
-            mensajes de WhatsApp (ítem y resumen), para que quede
-            inmediatamente antes de la firma "Sistema de Gestión Integral"
-            añadida por window.enviarWhatsApp.
+          + invitación al sitio web oficial al final de los mensajes
+            de WhatsApp (ítem y resumen), justo antes de la firma
+            "Sistema de Gestión Integral" añadida por enviarWhatsApp.
+          + NUEVO v2.2:
+            * Restaurado 'listo para enviar' en la lista de estados
+              (junto a 'listo para la entrega' y todos los estados base
+              + ESTADOS_NUEVOS, sin duplicados ni eliminaciones).
+            * Al pasar un ítem a 'enviado' o 'listo para enviar' se abre
+              un MODAL (window.showModal) para capturar/confirmar
+              Número de Guía y Courier (con opción '+ Nuevo courier'
+              inline que persiste en appState.couriers sin duplicar).
+            * El estado del ítem se aplica ANTES del modal; si el usuario
+              cancela, el cambio se conserva y se puede editar luego.
+            * Columna Guía y Courier en renderVentas() con controles
+              rápidos (🚚 Guía/Courier) y select de courier editable
+              que persiste al instante, para ventas en estados
+              'listo para la entrega', 'listo para enviar' o 'enviado'.
 
    Responsabilidades:
    - Selección de división de venta (Sol Accesorios, Sol System, etc.)
@@ -16,6 +29,7 @@
    - Tabla de ventas entregadas/archivadas
    - Modal de creación/edición de venta (con ítems múltiples)
    - Modal de selección rápida de cliente para venta
+   - Modal de Guía/Courier (al pasar a enviado / listo para enviar)
    - Notificaciones WhatsApp (ítem y resumen)
    - Estados por ítem, número de guía, restaurar, eliminar
    - Vínculo con tareas diarias (delegando en sendToDailyTasks del núcleo)
@@ -40,6 +54,15 @@
     // ==================== CONSTANTES ====================
     var URL_WEB_SOL = 'https://www.solaccesoriosoficial.com';
     var PIE_INVITACION_WEB = '\n\n🌐 Te invitamos a conocer todo nuestro catálogo y novedades en:\n' + URL_WEB_SOL;
+
+    // Couriers por defecto (fallback si appState.couriers no existe)
+    var COURIERS_DEFAULT = ['Cargo Expreso', 'Forza', 'Guatex'];
+
+    // Estados que disparan modal de guía/courier
+    var ESTADOS_DISPARA_GUIA = ['enviado', 'listo para enviar'];
+
+    // Estados en los que se muestra la columna de guía/courier
+    var ESTADOS_MUESTRA_GUIA = ['listo para la entrega', 'listo para enviar', 'enviado'];
 
     // ==================== FALLBACKS LOCALES ====================
     var _divisionFallback = 'Sol Accesorios';
@@ -95,6 +118,7 @@
         if (typeof window.appState === 'object' && window.appState !== null) {
             if (!Array.isArray(window.appState.ventas)) window.appState.ventas = [];
             if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
+            if (!Array.isArray(window.appState.couriers)) window.appState.couriers = COURIERS_DEFAULT.slice();
             return window.appState;
         }
         console.warn('[ventas] appState no disponible; usando objeto temporal.');
@@ -102,6 +126,7 @@
         if (!Array.isArray(window.appState.ventas)) window.appState.ventas = [];
         if (!Array.isArray(window.appState.stock)) window.appState.stock = [];
         if (!Array.isArray(window.appState.tareas)) window.appState.tareas = [];
+        if (!Array.isArray(window.appState.couriers)) window.appState.couriers = COURIERS_DEFAULT.slice();
         return window.appState;
     }
 
@@ -131,6 +156,40 @@
         try { window.mostrarVentasArchivadas = !!v; } catch (e) {}
     }
 
+    // ==================== COURIERS ====================
+    /**
+     * Devuelve la lista de couriers disponibles, usando appState.couriers
+     * con fallback a COURIERS_DEFAULT. Siempre devuelve un array nuevo.
+     */
+    function obtenerCouriers() {
+        var state = _getState();
+        var arr = Array.isArray(state.couriers) ? state.couriers : [];
+        if (!arr.length) {
+            arr = COURIERS_DEFAULT.slice();
+            state.couriers = arr.slice();
+        }
+        return arr.slice();
+    }
+
+    /**
+     * Agrega un courier a appState.couriers evitando duplicados (case-insensitive).
+     * Persiste el estado. Devuelve el nombre final normalizado o '' si inválido.
+     */
+    function agregarCourierAlEstado(nombre) {
+        var limpio = String(nombre || '').trim();
+        if (!limpio) return '';
+        var state = _getState();
+        if (!Array.isArray(state.couriers)) state.couriers = COURIERS_DEFAULT.slice();
+        var existe = state.couriers.some(function (c) {
+            return String(c || '').trim().toLowerCase() === limpio.toLowerCase();
+        });
+        if (!existe) {
+            state.couriers.push(limpio);
+            _persistir();
+        }
+        return limpio;
+    }
+
     // ==================== DIVISIONES ====================
     function seleccionarDivision(division) {
         if (typeof window.seleccionarDivision === 'function' && window.seleccionarDivision !== seleccionarDivision) {
@@ -156,7 +215,8 @@
 
     /**
      * Devuelve la lista de estados para la división activa, INCLUYENDO
-     * siempre los estados nuevos de diseño/CAM (sin duplicados).
+     * siempre 'listo para enviar' y los estados nuevos de diseño/CAM
+     * (sin duplicados). No elimina ningún estado previo.
      */
     function obtenerEstadosVenta() {
         var base = getDivisionActiva() === 'Sol Accesorios'
@@ -166,6 +226,7 @@
                 'en fresado',
                 'en postprocesado',
                 'listo para la entrega',
+                'listo para enviar',
                 'enviado',
                 'entregado'
               ])
@@ -174,12 +235,17 @@
                 'en diseño',
                 'en fabricación',
                 'listo para la entrega',
+                'listo para enviar',
                 'enviado',
                 'entregado',
                 'cancelado'
               ]);
-        // Unir con los estados nuevos (sin duplicar)
         var out = base.slice();
+        // Asegurar 'listo para enviar' sin eliminar nada
+        if (out.indexOf('listo para enviar') < 0) {
+            out.push('listo para enviar');
+        }
+        // Unir con los estados nuevos (sin duplicar)
         ESTADOS_NUEVOS.forEach(function (e) {
             if (out.indexOf(e) < 0) out.push(e);
         });
@@ -207,6 +273,7 @@
             tbody.innerHTML = '<tr><td colspan="12" class="text-center py-8 text-slate-400">No hay ventas activas en ' + _escape(divisionActiva) + '</td></tr>';
         } else {
             var estados = obtenerEstadosVenta();
+            var couriers = obtenerCouriers();
             tbody.innerHTML = activas.map(function (v, index) {
                 var telefonos = [];
                 if (v.telefono1) telefonos.push(v.telefono1);
@@ -245,6 +312,38 @@
                         + '</div>';
                 }).join('') || '<span class="text-xs text-slate-400">Sin ítems</span>';
 
+                // Determinar si esta venta debe mostrar los controles de guía
+                var ventaEnEstadoGuia = ESTADOS_MUESTRA_GUIA.indexOf(v.estado) >= 0;
+                var algunItemEnEstadoGuia = (v.items || []).some(function (it) {
+                    return it && ESTADOS_MUESTRA_GUIA.indexOf(it.estado) >= 0;
+                });
+                var mostrarGuia = ventaEnEstadoGuia || algunItemEnEstadoGuia;
+
+                // Columna Guía: input + botón rápido
+                var celdaGuia = mostrarGuia
+                    ? ''
+                        + '<input type="text" value="' + _escape(v.numeroGuia || '') + '" placeholder="No. Guía" '
+                        +   'onblur="guardarNumeroGuia(\'' + v.id + '\', this.value)" '
+                        +   'class="numero-guia-input w-20 text-xs border rounded px-1 py-0.5 mb-1">'
+                        + '<button onclick="abrirModalGuiaCourier(\'' + v.id + '\')" '
+                        +   'class="text-[10px] bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded px-1.5 py-0.5 text-slate-700 block w-full" '
+                        +   'title="Editar guía y courier">🚚 Guía/Courier</button>'
+                    : '<span class="text-slate-400">-</span>';
+
+                // Columna Courier: select editable
+                var celdaCourier = mostrarGuia
+                    ? ''
+                        + '<select onchange="actualizarCourierVenta(\'' + v.id + '\', this.value)" '
+                        +   'class="text-[10px] border rounded p-0.5 w-full">'
+                        +   '<option value="">— Courier —</option>'
+                        +   couriers.map(function (c) {
+                                var sel = (String(v.courier || '') === String(c)) ? ' selected' : '';
+                                return '<option value="' + _escape(c) + '"' + sel + '>' + _escape(c) + '</option>';
+                            }).join('')
+                        +   '<option value="__nuevo__">+ Nuevo courier…</option>'
+                        + '</select>'
+                    : '<span class="text-slate-400">' + _escape(v.courier || '-') + '</span>';
+
                 return ''
                     + '<tr class="hover:bg-slate-50 align-top">'
                     +   '<td class="px-4 py-3 text-slate-500 text-xs">#' + (activas.length - index) + '</td>'
@@ -254,12 +353,8 @@
                     +   '<td class="px-4 py-3 max-w-xs">' + itemsHtml + '</td>'
                     +   '<td class="px-4 py-3 font-medium text-slate-700">Q ' + _formatNumber(total) + '</td>'
                     +   '<td class="px-4 py-3 text-xs">' + _escape(v.estado || '') + '</td>'
-                    +   '<td class="px-4 py-3 text-xs">'
-                    +     (['listo para la entrega', 'listo para enviar', 'enviado'].indexOf(v.estado) >= 0
-                            ? '<input type="text" value="' + _escape(v.numeroGuia || '') + '" placeholder="No. Guía" onblur="guardarNumeroGuia(\'' + v.id + '\', this.value)" class="numero-guia-input w-24 text-xs border rounded px-2 py-1">'
-                            : '<span class="text-slate-400">-</span>')
-                    +   '</td>'
-                    +   '<td class="px-4 py-3 text-xs">' + _escape(v.courier || '-') + '</td>'
+                    +   '<td class="px-4 py-3 text-xs">' + celdaGuia + '</td>'
+                    +   '<td class="px-4 py-3 text-xs">' + celdaCourier + '</td>'
                     +   '<td class="px-4 py-3 text-center">'
                     +     (telefonos.length
                             ? '<button onclick="enviarNotificacionResumenVenta(\'' + v.id + '\', 1)" class="bg-whatsapp text-white text-[10px] px-2 py-0.5 rounded-full">📋 Resumen</button>'
@@ -385,6 +480,15 @@
         _persistir();
         renderVentas();
 
+        // Si el nuevo estado dispara modal de guía/courier:
+        // el estado YA quedó aplicado; si el usuario cancela, se conserva
+        // y puede editarse luego desde la tabla.
+        if (oldStatus !== newStatus && ESTADOS_DISPARA_GUIA.indexOf(newStatus) >= 0) {
+            abrirModalGuiaCourier(ventaId, itemId);
+            return;
+        }
+
+        // Notificación normal de cambio de estado
         if (oldStatus !== newStatus && newStatus !== 'entregado' && (venta.telefono1 || venta.telefono2)) {
             if (confirm('¿Notificar al cliente que "' + item.tipo + '" pasó a "' + newStatus + '"?')) {
                 enviarNotificacionItemVenta(ventaId, itemId, 1);
@@ -396,10 +500,42 @@
         var state = _getState();
         var venta = state.ventas.find(function (v) { return v.id === id; });
         if (!venta) return;
-        venta.numeroGuia = numeroGuia;
+        var limpio = String(numeroGuia || '').trim();
+        venta.numeroGuia = limpio || null;
+        _persistir();
+        // Re-render para reflejar cambios (y no reabrir modal)
+        renderVentas();
+        if (limpio) _toast('Número de guía guardado: ' + limpio, 'success');
+    }
+
+    /**
+     * Actualiza el courier de una venta desde el <select> de la tabla.
+     * Si el valor es '__nuevo__', se pide por prompt (compatibilidad)
+     * y se agrega a appState.couriers.
+     */
+    function actualizarCourierVenta(id, nuevoCourier) {
+        var state = _getState();
+        var venta = state.ventas.find(function (v) { return v.id === id; });
+        if (!venta) return;
+
+        var valor = String(nuevoCourier || '');
+
+        if (valor === '__nuevo__') {
+            var nombre = prompt('Nombre del nuevo courier:');
+            if (nombre === null) { renderVentas(); return; }
+            var agregado = agregarCourierAlEstado(nombre);
+            if (!agregado) { _toast('⚠️ Courier inválido', 'warning'); renderVentas(); return; }
+            venta.courier = agregado;
+            _persistir();
+            renderVentas();
+            _toast('🚚 Courier guardado: ' + agregado, 'success');
+            return;
+        }
+
+        venta.courier = valor.trim();
         _persistir();
         renderVentas();
-        _toast('Número de guía guardado: ' + numeroGuia, 'success');
+        if (venta.courier) _toast('🚚 Courier actualizado: ' + venta.courier, 'success');
     }
 
     function eliminarVenta(id) {
@@ -424,9 +560,170 @@
         _toast('Venta eliminada', 'success');
     }
 
+    // ==================== MODAL GUÍA / COURIER ====================
+    /**
+     * Abre el modal para capturar/confirmar Número de Guía y Courier.
+     * Se usa al pasar un ítem a 'enviado' o 'listo para enviar', y también
+     * desde el botón "🚚 Guía/Courier" de la tabla.
+     *
+     * @param {string} ventaId - ID de la venta
+     * @param {string} [itemId] - ID del ítem que disparó el cambio (opcional)
+     */
+    function abrirModalGuiaCourier(ventaId, itemId) {
+        var state = _getState();
+        var venta = state.ventas.find(function (v) { return String(v.id) === String(ventaId); });
+        if (!venta) { _toast('⚠️ Venta no encontrada', 'warning'); return; }
+
+        if (typeof window.showModal !== 'function') {
+            // Fallback mínimo si showModal no existe: solo toast informativo
+            _toast('⚠️ showModal no disponible para capturar guía', 'warning');
+            return;
+        }
+
+        var couriers = obtenerCouriers();
+        var courierActual = String(venta.courier || '');
+        var guiaActual = String(venta.numeroGuia || '');
+
+        // Si el courier de la venta no está en la lista (por datos viejos),
+        // lo agregamos para no perder el valor actual.
+        var courierPresente = couriers.some(function (c) {
+            return String(c).toLowerCase() === courierActual.toLowerCase();
+        });
+        if (courierActual && !courierPresente) {
+            couriers.push(courierActual);
+        }
+
+        var itemRef = itemId ? String(itemId) : '';
+
+        var optsCourier = couriers.map(function (c) {
+            var sel = (String(c) === courierActual) ? ' selected' : '';
+            return '<option value="' + _escape(c) + '"' + sel + '>' + _escape(c) + '</option>';
+        }).join('');
+
+        var titulo = '🚚 Datos de Envío';
+        var subtitulo = venta.nombre ? ('Cliente: ' + _escape(venta.nombre)) : '';
+
+        window.showModal(''
+            + '<form onsubmit="guardarModalGuiaCourier(event, \'' + _escape(ventaId) + '\', \'' + _escape(itemRef) + '\')" class="p-5 max-h-[90vh] overflow-y-auto">'
+            +   '<h3 class="text-lg font-bold mb-2">' + titulo + '</h3>'
+            +   (subtitulo ? '<p class="text-xs text-slate-500 mb-3">' + subtitulo + '</p>' : '')
+            +   '<div class="space-y-3">'
+            +     '<div>'
+            +       '<label class="block text-[11px] font-semibold text-slate-600 mb-1">Número de Guía</label>'
+            +       '<input type="text" name="numeroGuia" value="' + _escape(guiaActual) + '" placeholder="Ej. 1234567890" class="w-full border rounded p-2 text-sm font-mono">'
+            +     '</div>'
+            +     '<div>'
+            +       '<label class="block text-[11px] font-semibold text-slate-600 mb-1">Courier</label>'
+            +       '<select name="courier" id="ventaCourierSelect" class="w-full border rounded p-2 text-sm" onchange="window._onCourierSelectChange(this)">'
+            +         '<option value="">— Seleccionar —</option>'
+            +         optsCourier
+            +         '<option value="__nuevo__">+ Nuevo courier…</option>'
+            +       '</select>'
+            +       '<div id="ventaCourierNuevoWrap" class="mt-2 hidden">'
+            +         '<label class="block text-[11px] font-semibold text-slate-600 mb-1">Nuevo courier</label>'
+            +         '<input type="text" id="ventaCourierNuevoInput" placeholder="Nombre del nuevo courier" class="w-full border rounded p-2 text-sm">'
+            +       '</div>'
+            +     '</div>'
+            +   '</div>'
+            +   '<div class="mt-5 flex justify-end gap-2 sticky bottom-0 bg-white pt-3 border-t">'
+            +     '<button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded">Cancelar</button>'
+            +     '<button type="submit" class="px-4 py-2 text-sm bg-primary text-white rounded">Guardar</button>'
+            +   '</div>'
+            + '</form>'
+        );
+    }
+
+    /**
+     * Handler inline para el <select> de courier del modal.
+     * Muestra/oculta el input de "Nuevo courier".
+     */
+    window._onCourierSelectChange = function (selectEl) {
+        try {
+            var wrap = document.getElementById('ventaCourierNuevoWrap');
+            if (!wrap) return;
+            if (selectEl && selectEl.value === '__nuevo__') {
+                wrap.classList.remove('hidden');
+                var input = document.getElementById('ventaCourierNuevoInput');
+                if (input) input.focus();
+            } else {
+                wrap.classList.add('hidden');
+            }
+        } catch (e) {
+            console.warn('[ventas] _onCourierSelectChange:', e);
+        }
+    };
+
+    /**
+     * Guarda los datos del modal de guía/courier.
+     * Si el usuario eligió '+ Nuevo courier…', agrega el nuevo courier
+     * a appState.couriers (sin duplicar) y lo asigna a la venta.
+     * Tras guardar, ofrece notificar por WhatsApp si hay teléfono.
+     */
+    function guardarModalGuiaCourier(e, ventaId, itemId) {
+        if (e && e.preventDefault) e.preventDefault();
+
+        var state = _getState();
+        var venta = state.ventas.find(function (v) { return String(v.id) === String(ventaId); });
+        if (!venta) { _toast('⚠️ Venta no encontrada', 'warning'); return; }
+
+        var form = e && e.target ? e.target : null;
+        if (!form) return;
+
+        var guiaEl = form.querySelector('input[name="numeroGuia"]');
+        var courierEl = form.querySelector('select[name="courier"]');
+        var nuevoEl = form.querySelector('#ventaCourierNuevoInput');
+
+        var guia = guiaEl ? String(guiaEl.value || '').trim() : '';
+        var courierSel = courierEl ? String(courierEl.value || '') : '';
+
+        var courierFinal = '';
+
+        if (courierSel === '__nuevo__') {
+            var nuevoNombre = nuevoEl ? String(nuevoEl.value || '').trim() : '';
+            if (!nuevoNombre) {
+                _toast('⚠️ Escribe el nombre del nuevo courier o selecciona uno existente', 'warning');
+                return;
+            }
+            courierFinal = agregarCourierAlEstado(nuevoNombre);
+        } else {
+            courierFinal = courierSel.trim();
+        }
+
+        venta.numeroGuia = guia || null;
+        venta.courier = courierFinal || '';
+
+        _persistir();
+        if (typeof window.closeModal === 'function') window.closeModal();
+        renderVentas();
+
+        _toast('✅ Datos de envío guardados', 'success');
+
+        // Ofrecer notificar al cliente si hay teléfono
+        var tel = venta.telefono1 || venta.telefono2;
+        if (tel && itemId) {
+            var item = (venta.items || []).find(function (i) { return String(i.id) === String(itemId); });
+            if (!item) {
+                // Si no hay itemId válido, usar el primer ítem como referencia
+                item = (venta.items || [])[0];
+            }
+            if (item) {
+                var detalleGuia = venta.numeroGuia
+                    ? ('\n📦 Guía: ' + venta.numeroGuia + (venta.courier ? ' (' + venta.courier + ')' : ''))
+                    : '';
+                var okNotif = confirm(
+                    '¿Notificar por WhatsApp al cliente' + detalleGuia + '?'
+                );
+                if (okNotif) {
+                    enviarNotificacionItemVenta(ventaId, item.id, 1);
+                }
+            }
+        }
+    }
+
     // ==================== NOTIFICACIONES WHATSAPP ====================
     /**
      * Notifica el cambio de estado de un ítem de venta.
+     * Incluye número de guía y courier si están presentes.
      * El mensaje incluye al final un pie con la invitación al sitio
      * oficial, quedando justo antes de la firma del sistema añadida
      * por window.enviarWhatsApp.
@@ -440,9 +737,18 @@
         var tel = v.telefono1 || v.telefono2;
         if (!tel) { _toast('⚠️ Cliente sin teléfono', 'warning'); return; }
 
+        var extraEnvio = '';
+        if (v.numeroGuia) {
+            extraEnvio += '\n📦 Número de guía: *' + v.numeroGuia + '*';
+        }
+        if (v.courier) {
+            extraEnvio += '\n🚚 Courier: *' + v.courier + '*';
+        }
+
         var msg = 'Hola ' + v.nombre + ', tu pedido "' + item.tipo + '"' +
                   (item.detalle ? ' - ' + item.detalle : '') +
                   ' cambió de estado a: *' + item.estado + '*'
+                  + extraEnvio
                   + PIE_INVITACION_WEB;
 
         if (typeof window.enviarWhatsApp === 'function') {
@@ -454,6 +760,7 @@
 
     /**
      * Envía el resumen general de la venta.
+     * Incluye número de guía y courier si están presentes.
      * El mensaje incluye al final un pie con la invitación al sitio
      * oficial, quedando justo antes de la firma del sistema añadida
      * por window.enviarWhatsApp.
@@ -471,7 +778,16 @@
             return s + Number(it.costo || 0) * Number(it.cantidad || 1);
         }, 0);
 
+        var extraEnvio = '';
+        if (v.numeroGuia) {
+            extraEnvio += '\n\n📦 Número de guía: *' + v.numeroGuia + '*';
+        }
+        if (v.courier) {
+            extraEnvio += '\n🚚 Courier: *' + v.courier + '*';
+        }
+
         var msg = 'Hola ' + v.nombre + ', resumen de tu pedido:\n' + lineas + '\nTotal: Q ' + _formatNumber(total)
+                  + extraEnvio
                   + PIE_INVITACION_WEB;
 
         if (typeof window.enviarWhatsApp === 'function') {
@@ -900,6 +1216,7 @@
         restaurarVenta: restaurarVenta,
         updateVentaItemEstado: updateVentaItemEstado,
         guardarNumeroGuia: guardarNumeroGuia,
+        actualizarCourierVenta: actualizarCourierVenta,
         eliminarVenta: eliminarVenta,
         eliminarVentaConfirm: eliminarVentaConfirm,
         enviarNotificacionItemVenta: enviarNotificacionItemVenta,
@@ -915,7 +1232,12 @@
         openSeleccionarClienteModal: openSeleccionarClienteModal,
         preseleccionarCliente: preseleccionarCliente,
         // Selector de stock
-        onSeleccionarProductoStock: onSeleccionarProductoStock
+        onSeleccionarProductoStock: onSeleccionarProductoStock,
+        // Guía / courier
+        abrirModalGuiaCourier: abrirModalGuiaCourier,
+        guardarModalGuiaCourier: guardarModalGuiaCourier,
+        obtenerCouriers: obtenerCouriers,
+        agregarCourierAlEstado: agregarCourierAlEstado
     };
     Object.keys(exports).forEach(function (k) {
         if (typeof window[k] !== 'function') {
@@ -940,5 +1262,5 @@
         _bootstrap();
     }
 
-    console.log('[ventas.js] Módulo Ventas v2.1 cargado correctamente.');
+    console.log('[ventas.js] Módulo Ventas v2.2 cargado correctamente.');
 })();
